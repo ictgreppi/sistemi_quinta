@@ -1,0 +1,64 @@
+---
+const id = 'lim-5g-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Comparatore Connettività: 5G (eMBB · URLLC · mMTC) vs Satellite LEO / GEO</h4>
+    <span class="widget-badge">Simulatore LIM · 3.4</span>
+  </div>
+
+  <div class="fg-tabs">
+    <button type="button" class="widget-btn active" data-k="embb">5G · eMBB (Streaming 8K)</button>
+    <button type="button" class="widget-btn" data-k="urllc">5G · URLLC (Chirurgia / Auto)</button>
+    <button type="button" class="widget-btn" data-k="mmtc">5G · mMTC (Smart City IoT)</button>
+    <button type="button" class="widget-btn" data-k="leo">Satellite LEO (Starlink)</button>
+    <button type="button" class="widget-btn" data-k="geo">Satellite GEO (35.786 km)</button>
+  </div>
+
+  <div class="fg-stats" data-el="stats"></div>
+  <div class="fg-note" data-el="note"></div>
+</div>
+
+<style>
+  .fg-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .fg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
+  .fg-stats :global(.fg-box) { padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.2rem; }
+  .fg-stats :global(.fg-box span) { font-size: 0.78rem; color: var(--diag-muted); }
+  .fg-stats :global(.fg-box strong) { font-family: var(--sl-font-mono); font-size: 0.96rem; color: var(--diag-accent); }
+  .fg-note { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.91rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-k]');
+  const stats = root.querySelector('[data-el="stats"]');
+  const note = root.querySelector('[data-el="note"]');
+
+  const db = {
+    embb: { lat: '10 – 20 ms', bw: 'Fino a 10–20 Gbps', cov: 'Celle urbane / mmWave', alt: 'Terrestre', note: '<strong>Enhanced Mobile Broadband (eMBB):</strong> punta alla massima banda per video 4K/8K, AR/VR e Fixed Wireless Access (FWA).' },
+    urllc: { lat: '~1 ms (ultra-bassa)', bw: '10 – 100 Mbps garantiti', cov: 'Network Slicing dedicato', alt: 'Terrestre + Edge', note: '<strong>Ultra-Reliable Low-Latency Communications (URLLC):</strong> affidabilità 99,999% per guida autonoma, robotica industriale e telemedicina.' },
+    mmtc: { lat: '100 ms – secondi', bw: 'Kbps (basso consumo)', cov: 'Fino a 10⁶ sensori/km²', alt: 'Terrestre LPWA', note: '<strong>Massive Machine-Type Communications (mMTC):</strong> milioni di sensori IoT a batteria (durata anni) per agricoltura, contatori e smart city.' },
+    leo: { lat: '25 – 50 ms', bw: '50 – 300 Mbps', cov: 'Globale (costellazioni)', alt: '~550 km (Orbita Bassa)', note: '<strong>Satellite LEO (Low Earth Orbit):</strong> essendo 65 volte più vicino del GEO, abbatte la latenza rendendo possibili VoIP, gaming e smart working in aree remote/oceani.' },
+    geo: { lat: '600 – 700 ms (alta)', bw: '10 – 100 Mbps', cov: '3 satelliti coprono la Terra', alt: '35.786 km (Geostazionaria)', note: '<strong>Satellite GEO:</strong> la distanza di ~72.000 km A/R alla velocità della luce impone un ritardo fisico inevitabile di ~600 ms: ottimo per broadcast TV, critico per chiamate interattive.' },
+  };
+
+  function render(k) {
+    const d = db[k];
+    stats.innerHTML = `
+      <div class="fg-box"><span>Latenza tipica (RTT)</span><strong>${d.lat}</strong></div>
+      <div class="fg-box"><span>Banda tipica</span><strong>${d.bw}</strong></div>
+      <div class="fg-box"><span>Quota / Rete</span><strong>${d.alt}</strong></div>
+      <div class="fg-box"><span>Copertura / Densità</span><strong>${d.cov}</strong></div>
+    `;
+    note.innerHTML = d.note;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-k'));
+  }));
+  render('embb');
+})();
+</script>

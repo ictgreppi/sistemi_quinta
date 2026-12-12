@@ -1,0 +1,76 @@
+---
+const id = 'lim-rest-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore API REST ↔ Query SQL (Operazioni CRUD)</h4>
+    <span class="widget-badge">Simulatore LIM · 7.1</span>
+  </div>
+
+  <div class="rs-tabs">
+    <button type="button" class="widget-btn active" data-op="get">GET /api/studenti/12</button>
+    <button type="button" class="widget-btn" data-op="post">POST /api/studenti</button>
+    <button type="button" class="widget-btn" data-op="put">PUT /api/studenti/12</button>
+    <button type="button" class="widget-btn" data-op="del">DELETE /api/studenti/12</button>
+  </div>
+
+  <div class="rs-grid">
+    <div class="rs-box"><div class="rs-h">1. Chiamata HTTP REST</div><pre data-el="req"></pre></div>
+    <div class="rs-box"><div class="rs-h">2. Query SQL (Prepared Statement)</div><pre data-el="sql"></pre></div>
+    <div class="rs-box"><div class="rs-h">3. Risposta JSON + Status Code</div><pre data-el="res"></pre></div>
+  </div>
+</div>
+
+<style>
+  .rs-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .rs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.7rem; }
+  .rs-box { padding: 0.8rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); }
+  .rs-h { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--diag-accent); margin-bottom: 0.4rem; }
+  .rs-box pre { margin: 0; font-family: var(--sl-font-mono); font-size: 0.78rem; line-height: 1.45; white-space: pre-wrap; color: var(--diag-text); background: transparent; border: none; padding: 0; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-op]');
+  const req = root.querySelector('[data-el="req"]');
+  const sql = root.querySelector('[data-el="sql"]');
+  const res = root.querySelector('[data-el="res"]');
+
+  const ops = {
+    get: {
+      req: 'GET /api/studenti/12 HTTP/1.1\nAccept: application/json\nAuthorization: Bearer <JWT>',
+      sql: 'SELECT id, nome, classe\nFROM studenti\nWHERE id = ?;  -- [12]',
+      res: 'HTTP/1.1 200 OK\n{\n  "id": 12,\n  "nome": "Luca Bianchi",\n  "classe": "5IA"\n}',
+    },
+    post: {
+      req: 'POST /api/studenti HTTP/1.1\nContent-Type: application/json\n\n{"nome": "Sara Verdi", "classe": "5IA"}',
+      sql: 'INSERT INTO studenti (nome, classe)\nVALUES (?, ?);\n-- ["Sara Verdi", "5IA"]',
+      res: 'HTTP/1.1 201 Created\nLocation: /api/studenti/13\n{\n  "id": 13,\n  "nome": "Sara Verdi"\n}',
+    },
+    put: {
+      req: 'PUT /api/studenti/12 HTTP/1.1\nContent-Type: application/json\n\n{"nome": "Luca Bianchi", "classe": "5IB"}',
+      sql: 'UPDATE studenti\nSET nome = ?, classe = ?\nWHERE id = ?;',
+      res: 'HTTP/1.1 200 OK\n{\n  "updated": true,\n  "id": 12,\n  "classe": "5IB"\n}',
+    },
+    del: {
+      req: 'DELETE /api/studenti/12 HTTP/1.1\nAuthorization: Bearer <JWT-Admin>',
+      sql: 'DELETE FROM studenti\nWHERE id = ?;  -- [12]',
+      res: 'HTTP/1.1 204 No Content\n(Risorsa eliminata con successo)',
+    },
+  };
+
+  function render(k) {
+    req.textContent = ops[k].req;
+    sql.textContent = ops[k].sql;
+    res.textContent = ops[k].res;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-op'));
+  }));
+  render('get');
+})();
+</script>

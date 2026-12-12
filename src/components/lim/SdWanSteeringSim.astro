@@ -1,0 +1,82 @@
+---
+const id = 'lim-sdwan-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore SD-WAN: Dynamic Path Steering (SLA Applicativi)</h4>
+    <span class="widget-badge">Simulatore LIM · 3.2</span>
+  </div>
+
+  <div class="sd-links">
+    <div class="sd-link">
+      <div class="sd-lh"><strong>Link 1 · MPLS Aziendale</strong><span data-lbl="mpls">25 ms · 0.1% loss</span></div>
+      <label>Latenza (ms)<input type="range" min="10" max="220" step="5" value="25" data-in="mpls-lat" /></label>
+      <label>Packet Loss (%)<input type="range" min="0" max="5" step="0.5" value="0" data-in="mpls-loss" /></label>
+    </div>
+    <div class="sd-link">
+      <div class="sd-lh"><strong>Link 2 · Fibra FTTH Internet</strong><span data-lbl="ftth">18 ms · 0% loss</span></div>
+      <label>Latenza (ms)<input type="range" min="10" max="220" step="5" value="18" data-in="ftth-lat" /></label>
+      <label>Packet Loss (%)<input type="range" min="0" max="5" step="0.5" value="0" data-in="ftth-loss" /></label>
+    </div>
+    <div class="sd-link">
+      <div class="sd-lh"><strong>Link 3 · Backup 5G LTE</strong><span data-lbl="lte">45 ms · 0.5% loss</span></div>
+      <label>Latenza (ms)<input type="range" min="15" max="220" step="5" value="45" data-in="lte-lat" /></label>
+      <label>Packet Loss (%)<input type="range" min="0" max="5" step="0.5" value="0.5" data-in="lte-loss" /></label>
+    </div>
+  </div>
+
+  <div class="sd-apps" data-el="apps"></div>
+</div>
+
+<style>
+  .sd-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+  .sd-link { padding: 0.8rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.45rem; }
+  .sd-lh { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.84rem; }
+  .sd-lh span { font-family: var(--sl-font-mono); font-size: 0.76rem; color: var(--diag-accent); }
+  .sd-link label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.78rem; color: var(--diag-muted); }
+  .sd-link input[type='range'] { width: 100%; accent-color: var(--diag-accent); }
+  .sd-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.7rem; }
+  .sd-apps :global(.sd-app) { padding: 0.75rem 0.9rem; border-radius: 10px; border: 1px solid var(--diag-border); background: var(--diag-surface); font-size: 0.86rem; line-height: 1.45; }
+  .sd-apps :global(.sd-app.ok) { border-color: var(--diag-green); background: var(--diag-green-soft); }
+  .sd-apps :global(.sd-app.warn) { border-color: var(--diag-amber); background: var(--diag-amber-soft); }
+  .sd-apps :global(.sd-app.bad) { border-color: var(--diag-rose); background: var(--diag-rose-soft); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const appsEl = root.querySelector('[data-el="apps"]');
+  const get = (k) => Number(root.querySelector(`[data-in="${k}"]`).value);
+
+  function render() {
+    const links = [
+      { id: 'mpls', name: 'MPLS Aziendale', lat: get('mpls-lat'), loss: get('mpls-loss'), cost: 3 },
+      { id: 'ftth', name: 'Fibra FTTH (Breakout)', lat: get('ftth-lat'), loss: get('ftth-loss'), cost: 1 },
+      { id: 'lte', name: 'Backup 5G LTE', lat: get('lte-lat'), loss: get('lte-loss'), cost: 2 },
+    ];
+    links.forEach((l) => {
+      root.querySelector(`[data-lbl="${l.id}"]`).textContent = `${l.lat} ms · ${l.loss}% loss`;
+    });
+
+    const policies = [
+      { name: '📞 VoIP / Teams (Critico)', maxLat: 80, maxLoss: 1.0, pref: (l) => l.lat + l.loss * 60 },
+      { name: '☁️ SaaS Cloud (Microsoft 365)', maxLat: 130, maxLoss: 2.0, pref: (l) => (l.id === 'ftth' ? -40 : 0) + l.lat + l.loss * 40 },
+      { name: '📦 Backup Notturno (Bulk)', maxLat: 200, maxLoss: 4.0, pref: (l) => l.cost * 50 + l.lat * 0.3 },
+    ];
+
+    appsEl.innerHTML = policies.map((p) => {
+      const valid = links.filter((l) => l.lat <= p.maxLat && l.loss <= p.maxLoss).sort((a, b) => p.pref(a) - p.pref(b));
+      if (valid.length) {
+        const w = valid[0];
+        return `<div class="sd-app ok"><strong>${p.name}</strong><br/>SLA: ≤${p.maxLat}ms, ≤${p.maxLoss}% loss<br/>➔ Instradato su: <code>${w.name}</code> (${w.lat}ms, ${w.loss}%)</div>`;
+      }
+      const fallback = [...links].sort((a, b) => a.lat + a.loss * 50 - (b.lat + b.loss * 50))[0];
+      return `<div class="sd-app bad"><strong>${p.name}</strong><br/>⚠️ SLA violato su tutti i link!<br/>Fallback migliore: <code>${fallback.name}</code> (${fallback.lat}ms)</div>`;
+    }).join('');
+  }
+
+  root.querySelectorAll('input[type="range"]').forEach((i) => i.addEventListener('input', render));
+  render();
+})();
+</script>

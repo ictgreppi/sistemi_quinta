@@ -1,0 +1,111 @@
+---
+const id = 'lim-ids-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Ispettore Traffico: IDS (Passivo) vs IPS (Inline) &amp; DPI</h4>
+    <span class="widget-badge">Simulatore LIM · 2.3</span>
+  </div>
+
+  <div class="ids-bar">
+    <div class="ids-modes">
+      <button type="button" class="widget-btn active" data-mode="ids">Modalità IDS (Port Mirroring)</button>
+      <button type="button" class="widget-btn" data-mode="ips">Modalità IPS (Inline)</button>
+      <label class="ids-dpi"><input type="checkbox" data-el="dpi" checked /><span>Attiva Deep Packet Inspection (DPI L7)</span></label>
+    </div>
+    <div class="ids-pkts">
+      <button type="button" class="widget-btn primary" data-pkt="http">🌐 GET /home (Legittimo)</button>
+      <button type="button" class="widget-btn primary" data-pkt="sqli">💉 SQL Injection su porta 80</button>
+      <button type="button" class="widget-btn primary" data-pkt="scan">🔎 Port Scan rapido (SYN)</button>
+      <button type="button" class="widget-btn primary" data-pkt="tunnel">🕵️ Tunnel C2 camuffato su HTTPS</button>
+    </div>
+  </div>
+
+  <div class="ids-log" data-el="log">Seleziona un pacchetto qui sopra per simulare l'ispezione del sensore IDS/IPS.</div>
+</div>
+
+<style>
+  .ids-bar { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 0.9rem; }
+  .ids-modes, .ids-pkts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .ids-dpi { display: flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid var(--diag-border); background: var(--diag-surface); font-size: 0.86rem; cursor: pointer; }
+  .ids-dpi input { width: 18px; height: 18px; accent-color: var(--diag-accent); }
+  .ids-log { padding: 0.9rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.55; }
+  .ids-log.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .ids-log.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .ids-log.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const modeBtns = root.querySelectorAll('[data-mode]');
+  const dpiChk = root.querySelector('[data-el="dpi"]');
+  const log = root.querySelector('[data-el="log"]');
+  let mode = 'ids';
+  let lastPkt = 'sqli';
+
+  const scenarios = {
+    http: {
+      name: 'GET /index.html HTTP/1.1 (porta 80)',
+      malicious: false,
+      needsDpi: false,
+      desc: 'Traffico applicativo regolare conforme alle firme e al comportamento atteso.',
+    },
+    sqli: {
+      name: "POST /login -> user=' OR 1=1-- (porta 80)",
+      malicious: true,
+      needsDpi: true,
+      desc: 'Header IP/TCP lecito (porta 80), ma il payload applicativo L7 contiene una firma SQL Injection.',
+    },
+    scan: {
+      name: '500 pacchetti TCP SYN su porte 21..8080 in 1 secondo',
+      malicious: true,
+      needsDpi: false,
+      desc: 'Anomalia comportamentale rilevabile già a livello L3/L4 (ricognizione di rete).',
+    },
+    tunnel: {
+      name: 'Traffico anomalo Command & Control su porta 443',
+      malicious: true,
+      needsDpi: true,
+      desc: 'Un firewall L4 vede solo la porta 443; serve DPI (e TLS Inspection / analisi metadata) per smascherare il protocollo nascosto.',
+    },
+  };
+
+  function run(pktKey) {
+    lastPkt = pktKey;
+    const s = scenarios[pktKey];
+    const dpi = dpiChk.checked;
+    log.className = 'ids-log';
+
+    if (!s.malicious) {
+      log.classList.add('ok');
+      log.innerHTML = `<strong>✅ PASSATO (${mode.toUpperCase()}):</strong> <code>${s.name}</code><br/>${s.desc}`;
+      return;
+    }
+
+    if (s.needsDpi && !dpi) {
+      log.classList.add('deny');
+      log.innerHTML = `<strong>❌ ATTACCO NON RILEVATO (DPI spenta!):</strong> <code>${s.name}</code><br/>${s.desc} Senza Deep Packet Inspection (L7) il pacchetto attraversa la rete indisturbato.`;
+      return;
+    }
+
+    if (mode === 'ids') {
+      log.classList.add('warn');
+      log.innerHTML = `<strong>🚨 ALERT GENERATO — MA PACCHETTO PASSATO (IDS Passivo):</strong> <code>${s.name}</code><br/>L'IDS riceve una copia via <em>Port Mirroring</em>: registra l'allarme sul SIEM, ma <strong>non può droppare</strong> il traffico in transito.`;
+    } else {
+      log.classList.add('ok');
+      log.innerHTML = `<strong>🛡️ MINACCIA BLOCCATA (IPS Inline + ${dpi ? 'DPI' : 'L3/L4'}):</strong> <code>${s.name}</code><br/>Essendo posto <em>in serie (inline)</em>, l'IPS scarta il pacchetto (<code>DROP</code>), resetta la sessione e aggiorna il log di sicurezza.`;
+    }
+  }
+
+  modeBtns.forEach((b) => b.addEventListener('click', () => {
+    mode = b.getAttribute('data-mode');
+    modeBtns.forEach((x) => x.classList.toggle('active', x === b));
+    run(lastPkt);
+  }));
+  dpiChk.addEventListener('change', () => run(lastPkt));
+  root.querySelectorAll('[data-pkt]').forEach((b) => b.addEventListener('click', () => run(b.getAttribute('data-pkt'))));
+  run('sqli');
+})();
+</script>

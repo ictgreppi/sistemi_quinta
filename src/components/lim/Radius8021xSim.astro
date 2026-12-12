@@ -1,0 +1,95 @@
+---
+const id = 'lim-rad-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Autenticazione Port-Based IEEE 802.1X &amp; RADIUS</h4>
+    <span class="widget-badge">Simulatore LIM · 2.6</span>
+  </div>
+
+  <div class="rad-ctrl">
+    <button type="button" class="widget-btn active" data-sc="ok">✅ Dipendente (Certificato valido)</button>
+    <button type="button" class="widget-btn" data-sc="guest">👤 Ospite (VLAN Isolata)</button>
+    <button type="button" class="widget-btn" data-sc="bad">❌ Estraneo (Credenziali errate)</button>
+    <button type="button" class="widget-btn primary" data-el="step">Avanza Passo ▶</button>
+    <button type="button" class="widget-btn" data-el="reset">Reset</button>
+  </div>
+
+  <div class="rad-nodes">
+    <div class="rad-node" data-n="sup"><strong>1. Supplicant</strong><small>PC / Client EAPoL</small></div>
+    <div class="rad-arrow" data-a="1">⇄ EAPoL</div>
+    <div class="rad-node" data-n="auth"><strong>2. Authenticator</strong><small>Switch / AP (Porta Controllata)</small></div>
+    <div class="rad-arrow" data-a="2">⇄ RADIUS UDP 1812</div>
+    <div class="rad-node" data-n="srv"><strong>3. Auth Server</strong><small>RADIUS + Active Directory</small></div>
+  </div>
+
+  <div class="rad-log" data-el="log"></div>
+</div>
+
+<style>
+  .rad-ctrl { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .rad-nodes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.9rem; }
+  .rad-node { flex: 1 1 150px; padding: 0.75rem; border-radius: 10px; background: var(--diag-surface); border: 2px solid var(--diag-border); text-align: center; display: flex; flex-direction: column; gap: 0.2rem; transition: border-color 0.15s, background 0.15s; }
+  .rad-node.active { border-color: var(--diag-accent); background: var(--diag-accent-soft); }
+  .rad-node small { font-size: 0.76rem; color: var(--diag-muted); }
+  .rad-arrow { font-family: var(--sl-font-mono); font-size: 0.76rem; color: var(--diag-muted); padding: 0.25rem 0.45rem; border-radius: 6px; border: 1px dashed var(--diag-border); }
+  .rad-arrow.active { color: var(--diag-accent); border-color: var(--diag-accent); font-weight: 700; }
+  .rad-log { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.5; }
+  .rad-log.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .rad-log.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .rad-log.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const scBtns = root.querySelectorAll('[data-sc]');
+  const stepBtn = root.querySelector('[data-el="step"]');
+  const resetBtn = root.querySelector('[data-el="reset"]');
+  const log = root.querySelector('[data-el="log"]');
+  const nSup = root.querySelector('[data-n="sup"]');
+  const nAuth = root.querySelector('[data-n="auth"]');
+  const nSrv = root.querySelector('[data-n="srv"]');
+  const a1 = root.querySelector('[data-a="1"]');
+  const a2 = root.querySelector('[data-a="2"]');
+
+  let sc = 'ok';
+  let step = 0;
+
+  function stepsFor(mode) {
+    const finalStep = mode === 'ok'
+      ? { nodes: [nSup, nAuth, nSrv], arrows: [a1, a2], cls: 'ok', text: '<strong>Passo 4 — Access-Accept (Authorization + Accounting):</strong> RADIUS risponde <code>Access-Accept</code> e assegna dinamicamente la <strong>VLAN 10 Aziendale</strong>. Lo switch apre la porta e inizia il log <em>Accounting</em> (UDP 1813).' }
+      : mode === 'guest'
+        ? { nodes: [nSup, nAuth, nSrv], arrows: [a1, a2], cls: 'warn', text: '<strong>Passo 4 — Access-Accept con Guest VLAN:</strong> RADIUS riconosce un utente ospite e istruisce lo switch a confinare la porta nella <strong>VLAN 99 Ospiti</strong> (solo Internet, nessun accesso alla LAN).' }
+        : { nodes: [nAuth, nSrv], arrows: [a2], cls: 'deny', text: '<strong>Passo 4 — Access-Reject (Porta BLOCCATA):</strong> RADIUS rifiuta le credenziali. Lo switch mantiene la porta in stato <em>Unauthorized</em>: nessun pacchetto DHCP o IP può entrare in LAN.' };
+    return [
+      { nodes: [nSup, nAuth], arrows: [a1], cls: '', text: '<strong>Passo 1 — Connessione fisica (EAPOL-Start):</strong> il PC si collega alla presa Ethernet. Lo switch blocca tutto il traffico dati e lascia passare solo i frame <code>EAPoL</code>.' },
+      { nodes: [nSup, nAuth], arrows: [a1], cls: '', text: '<strong>Passo 2 — EAP-Request / Identity:</strong> lo switch (Authenticator) chiede l\'identità al Supplicant e riceve username/certificato.' },
+      { nodes: [nAuth, nSrv], arrows: [a2], cls: '', text: '<strong>Passo 3 — RADIUS Access-Request (UDP 1812):</strong> lo switch incapsula la richiesta EAP in un pacchetto RADIUS protetto da <em>Shared Secret</em> e interroga il Server RADIUS.' },
+      finalStep,
+    ];
+  }
+
+  function render() {
+    const list = stepsFor(sc);
+    const cur = list[step];
+    [nSup, nAuth, nSrv, a1, a2].forEach((e) => e.classList.remove('active'));
+    cur.nodes.forEach((n) => n.classList.add('active'));
+    cur.arrows.forEach((a) => a.classList.add('active'));
+    log.className = 'rad-log ' + cur.cls;
+    log.innerHTML = cur.text;
+    stepBtn.textContent = step < 3 ? `Avanza Passo (${step + 1}/4) ▶` : 'Ricomincia (4/4) ↺';
+  }
+
+  scBtns.forEach((b) => b.addEventListener('click', () => {
+    sc = b.getAttribute('data-sc');
+    step = 0;
+    scBtns.forEach((x) => x.classList.toggle('active', x === b));
+    render();
+  }));
+  stepBtn.addEventListener('click', () => { step = (step + 1) % 4; render(); });
+  resetBtn.addEventListener('click', () => { step = 0; render(); });
+  render();
+})();
+</script>

@@ -1,0 +1,78 @@
+---
+const id = 'lim-wifi-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Comparatore Sicurezza Wi-Fi (WEP → WPA3) &amp; Gestione BYOD</h4>
+    <span class="widget-badge">Simulatore LIM · 2.7</span>
+  </div>
+
+  <div class="wf-tabs">
+    <button type="button" class="widget-btn" data-w="wep">WEP (Obsoleto)</button>
+    <button type="button" class="widget-btn" data-w="wpa2p">WPA2-Personal (PSK)</button>
+    <button type="button" class="widget-btn active" data-w="wpa3p">WPA3-Personal (SAE)</button>
+    <button type="button" class="widget-btn" data-w="ent">WPA2/3-Enterprise (802.1X)</button>
+  </div>
+
+  <div class="wf-grid" data-el="grid"></div>
+  <div class="wf-byod" data-el="byod"></div>
+</div>
+
+<style>
+  .wf-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .wf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
+  .wf-grid :global(.wf-box) { padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.2rem; }
+  .wf-grid :global(.wf-box span) { font-size: 0.78rem; color: var(--diag-muted); }
+  .wf-grid :global(.wf-box strong) { font-size: 0.92rem; color: var(--diag-text); }
+  .wf-byod { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.91rem; line-height: 1.5; }
+  .wf-byod.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .wf-byod.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .wf-byod.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-w]');
+  const grid = root.querySelector('[data-el="grid"]');
+  const byod = root.querySelector('[data-el="byod"]');
+
+  const data = {
+    wep: {
+      cipher: 'RC4 (IV corto 24 bit)', auth: 'Chiave statica condivisa', risk: 'CRITICO (violabile in minuti)', pfs: 'Assente',
+      cls: 'deny', note: '<strong>Mai usare in azienda o a scuola:</strong> WEP è rotto crittograficamente da oltre 20 anni (riuso IV e attacchi statistici immediati).',
+    },
+    wpa2p: {
+      cipher: 'AES-CCMP (128 bit)', auth: 'Pre-Shared Key (4-Way Handshake)', risk: 'MEDIO (dizionario offline + chiave condivisa)', pfs: 'Assente',
+      cls: 'warn', note: '<strong>Limite in ambiente BYOD/Scuola:</strong> se la password viene condivisa tra studenti o un dipendente lascia l’azienda, bisognerebbe cambiarla su tutti i dispositivi. Esposto ad attacchi offline sull’handshake.',
+    },
+    wpa3p: {
+      cipher: 'AES-CCMP / GCMP + PMF obbligatorio', auth: 'SAE (Dragonfly Handshake)', risk: 'BASSO (immune a dizionario offline)', pfs: 'Sì (Forward Secrecy)',
+      cls: 'ok', note: '<strong>Ottimo per piccole reti e casa:</strong> il protocollo <code>SAE</code> blocca il cracking offline e offre <em>Forward Secrecy</em>, ma resta comunque una password condivisa (non ideale per centinaia di utenti BYOD).',
+    },
+    ent: {
+      cipher: 'AES-128 / AES-256 + PMF', auth: 'EAP-TLS / PEAP + RADIUS (802.1X)', risk: 'MOLTO BASSO (credenziali individuali)', pfs: 'Sì (chiavi di sessione per utente)',
+      cls: 'ok', note: '<strong>Standard ideale per aziende, scuole e BYOD:</strong> ogni utente ha credenziali/certificato personale revocabile singolarmente e viene instradato automaticamente sulla propria VLAN (es. Docenti vs Studenti vs Guest).',
+    },
+  };
+
+  function render(key) {
+    const d = data[key];
+    grid.innerHTML = `
+      <div class="wf-box"><span>Crittografia</span><strong>${d.cipher}</strong></div>
+      <div class="wf-box"><span>Autenticazione</span><strong>${d.auth}</strong></div>
+      <div class="wf-box"><span>Forward Secrecy</span><strong>${d.pfs}</strong></div>
+      <div class="wf-box"><span>Livello di Rischio</span><strong>${d.risk}</strong></div>
+    `;
+    byod.className = 'wf-byod ' + d.cls;
+    byod.innerHTML = d.note;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-w'));
+  }));
+  render('wpa3p');
+})();
+</script>

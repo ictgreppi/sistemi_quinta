@@ -1,0 +1,98 @@
+---
+const id = 'lim-zt-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Policy Engine Zero Trust (ZTNA) &amp; Fattori MFA</h4>
+    <span class="widget-badge">Simulatore LIM · 2.2</span>
+  </div>
+
+  <div class="zt-grid">
+    <div class="zt-col">
+      <div class="zt-h">Fattori di Autenticazione (MFA)</div>
+      <label class="zt-chk"><input type="checkbox" data-f="know" checked /><span><strong>Conoscenza:</strong> Password complessa</span></label>
+      <label class="zt-chk"><input type="checkbox" data-f="have" checked /><span><strong>Possesso:</strong> App Authenticator / Chiave FIDO2</span></label>
+      <label class="zt-chk"><input type="checkbox" data-f="are" /><span><strong>Inerenza:</strong> Impronta / Face ID</span></label>
+    </div>
+    <div class="zt-col">
+      <div class="zt-h">Contesto Zero Trust ("Never Trust, Always Verify")</div>
+      <label class="zt-sel">
+        <span>Dispositivo</span>
+        <select class="widget-input" data-el="dev">
+          <option value="managed">PC Aziendale gestito (MDM + Patch OK)</option>
+          <option value="byod">Dispositivo personale (BYOD aggiornato)</option>
+          <option value="risk">PC non gestito / Antivirus disattivo</option>
+        </select>
+      </label>
+      <label class="zt-sel">
+        <span>Posizione / Rete</span>
+        <select class="widget-input" data-el="loc">
+          <option value="it">Italia (orario lavorativo normale)</option>
+          <option value="vpn">Wi-Fi pubblico / Rete esterna</option>
+          <option value="impossible">Login simultaneo da altro continente (Impossible Travel)</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="zt-verdict" data-el="verdict"></div>
+</div>
+
+<style>
+  .zt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.9rem; margin-bottom: 0.9rem; }
+  .zt-col { padding: 0.9rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.55rem; }
+  .zt-h { font-size: 0.84rem; font-weight: 700; color: var(--diag-accent); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.2rem; }
+  .zt-chk { display: flex; align-items: center; gap: 0.55rem; min-height: 36px; font-size: 0.88rem; cursor: pointer; }
+  .zt-chk input { width: 18px; height: 18px; accent-color: var(--diag-accent); }
+  .zt-sel { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.84rem; color: var(--diag-muted); }
+  .zt-sel select { min-height: 40px; }
+  .zt-verdict { padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.5; }
+  .zt-verdict.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .zt-verdict.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .zt-verdict.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const fChks = root.querySelectorAll('[data-f]');
+  const devSel = root.querySelector('[data-el="dev"]');
+  const locSel = root.querySelector('[data-el="loc"]');
+  const verdict = root.querySelector('[data-el="verdict"]');
+
+  function render() {
+    const factors = Array.from(fChks).filter((c) => c.checked).length;
+    const dev = devSel.value;
+    const loc = locSel.value;
+    let risk = 0;
+    const reasons = [];
+
+    if (factors === 0) { risk += 100; reasons.push('nessun fattore di autenticazione'); }
+    else if (factors === 1) { risk += 45; reasons.push('solo 1 fattore (SFA vulnerabile a phishing)'); }
+    else { reasons.push(`${factors} fattori distinti (MFA attiva)`); }
+
+    if (dev === 'byod') { risk += 20; reasons.push('dispositivo BYOD non gestito MDM'); }
+    if (dev === 'risk') { risk += 60; reasons.push('dispositivo compromesso/non conforme'); }
+    if (loc === 'vpn') { risk += 15; reasons.push('rete esterna non fidata'); }
+    if (loc === 'impossible') { risk += 75; reasons.push('anomalia geografica (Impossible Travel)'); }
+
+    verdict.className = 'zt-verdict';
+    if (risk >= 60 || factors === 0) {
+      verdict.classList.add('deny');
+      verdict.innerHTML = `<strong>⛔ ACCESSO NEGATO (Risk Score: ${Math.min(100, risk)}/100)</strong> — Motivo: ${reasons.join(' · ')}. In architettura Zero Trust la sola appartenenza alla rete o una password non basta mai.`;
+    } else if (risk >= 25 || factors < 2) {
+      verdict.classList.add('warn');
+      verdict.innerHTML = `<strong>⚠️ STEP-UP AUTH / ACCESSO LIMITATO (Risk Score: ${risk}/100)</strong> — Valutazione: ${reasons.join(' · ')}. Richiesto secondo fattore FIDO2/biometrico e accesso ristretto solo alle app a basso privilegio (<em>Least Privilege</em>).`;
+    } else {
+      verdict.classList.add('ok');
+      verdict.innerHTML = `<strong>✅ ACCESSO CONSENTITO (Risk Score: ${risk}/100)</strong> — Valutazione: ${reasons.join(' · ')}. Concessa sessione temporanea micro-segmentata verso la sola applicazione richiesta.`;
+    }
+  }
+
+  fChks.forEach((c) => c.addEventListener('change', render));
+  devSel.addEventListener('change', render);
+  locSel.addEventListener('change', render);
+  render();
+})();
+</script>

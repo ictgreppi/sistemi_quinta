@@ -1,0 +1,137 @@
+---
+const id = 'lim-atk-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Laboratorio Scenari di Attacco &amp; Contromisure</h4>
+    <span class="widget-badge">Simulatore LIM · 2.4</span>
+  </div>
+
+  <div class="atk-tabs">
+    <button type="button" class="widget-btn active" data-atk="ddos">DDoS / SYN Flood</button>
+    <button type="button" class="widget-btn" data-atk="mitm">MITM / ARP Spoofing</button>
+    <button type="button" class="widget-btn" data-atk="phish">Phishing</button>
+    <button type="button" class="widget-btn" data-atk="ransom">Ransomware</button>
+    <button type="button" class="widget-btn" data-atk="sqli">SQL Injection</button>
+  </div>
+
+  <div class="atk-body">
+    <div class="atk-info" data-el="info"></div>
+    <div class="atk-defenses">
+      <div class="atk-dh">Attiva le contromisure da testare:</div>
+      <div class="atk-chks" data-el="chks"></div>
+    </div>
+  </div>
+
+  <div class="atk-out" data-el="out"></div>
+</div>
+
+<style>
+  .atk-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .atk-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.85rem; margin-bottom: 0.9rem; }
+  .atk-info, .atk-defenses { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+  .atk-dh { font-size: 0.82rem; font-weight: 700; color: var(--diag-accent); text-transform: uppercase; margin-bottom: 0.45rem; }
+  .atk-chks { display: flex; flex-direction: column; gap: 0.45rem; }
+  .atk-chks :global(label) { display: flex; align-items: center; gap: 0.5rem; min-height: 34px; cursor: pointer; }
+  .atk-chks :global(input) { width: 18px; height: 18px; accent-color: var(--diag-accent); }
+  .atk-out { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.5; }
+  .atk-out.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .atk-out.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .atk-out.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const infoEl = root.querySelector('[data-el="info"]');
+  const chksEl = root.querySelector('[data-el="chks"]');
+  const outEl = root.querySelector('[data-el="out"]');
+  const tabs = root.querySelectorAll('[data-atk]');
+
+  const db = {
+    ddos: {
+      triad: 'Disponibilità (Availability)',
+      desc: 'Una botnet satura banda e code TCP SYN del server rendendo irraggiungibile il servizio web.',
+      defs: [
+        { id: 'd1', label: 'Rate Limiting + SYN Cookies', good: true },
+        { id: 'd2', label: 'CDN / Scrubbing Anti-DDoS Anycast', good: true },
+        { id: 'd3', label: 'Solo cambio password amministratore', good: false },
+      ],
+    },
+    mitm: {
+      triad: 'Riservatezza e Integrità',
+      desc: 'Un attaccante nella stessa LAN invia ARP falsi per intercettare e modificare il traffico verso il gateway.',
+      defs: [
+        { id: 'd1', label: 'Dynamic ARP Inspection (DAI) su switch', good: true },
+        { id: 'd2', label: 'Crittografia end-to-end HTTPS/TLS', good: true },
+        { id: 'd3', label: 'Nascondere il nome SSID Wi-Fi', good: false },
+      ],
+    },
+    phish: {
+      triad: 'Riservatezza (Credenziali)',
+      desc: 'Email ingannevole induce un utente a inserire username e password su un portale clonato.',
+      defs: [
+        { id: 'd1', label: 'MFA resistente al phishing (FIDO2)', good: true },
+        { id: 'd2', label: 'Filtri SPF / DKIM / DMARC + formazione', good: true },
+        { id: 'd3', label: 'Disattivare il firewall locale', good: false },
+      ],
+    },
+    ransom: {
+      triad: 'Disponibilità e Integrità dei dati',
+      desc: 'Malware cifra i file di rete e le condivisioni chiedendo un riscatto per la chiave di decifratura.',
+      defs: [
+        { id: 'd1', label: 'Backup immutabili offline (Regola 3-2-1)', good: true },
+        { id: 'd2', label: 'EDR + Principio del minimo privilegio + Patching', good: true },
+        { id: 'd3', label: 'Salvare il backup sullo stesso disco di rete', good: false },
+      ],
+    },
+    sqli: {
+      triad: 'Riservatezza e Integrità Database',
+      desc: 'Input non validato in un form web altera la query SQL esponendo o cancellando tabelle del DB.',
+      defs: [
+        { id: 'd1', label: 'Prepared Statements / Query parametrizzate', good: true },
+        { id: 'd2', label: 'Web Application Firewall (WAF) + Least Privilege DB', good: true },
+        { id: 'd3', label: 'Usare solo HTTPS senza validare l’input', good: false },
+      ],
+    },
+  };
+
+  let cur = 'ddos';
+
+  function evalState() {
+    const item = db[cur];
+    const selected = Array.from(chksEl.querySelectorAll('input:checked')).map((i) => i.value);
+    const goodPicked = item.defs.filter((d) => d.good && selected.includes(d.id)).length;
+    const totalGood = item.defs.filter((d) => d.good).length;
+    const badPicked = item.defs.filter((d) => !d.good && selected.includes(d.id)).length;
+
+    outEl.className = 'atk-out';
+    if (goodPicked === totalGood) {
+      outEl.classList.add('ok');
+      outEl.innerHTML = `<strong>🛡️ DIFESA IN PROFONDITÀ RIUSCITA:</strong> hai combinato le contromisure efficaci contro questo attacco.${badPicked ? ' <em>(Nota: una delle opzioni selezionate non aiuta contro questa minaccia.)</em>' : ''}`;
+    } else if (goodPicked > 0) {
+      outEl.classList.add('warn');
+      outEl.innerHTML = `<strong>⚠️ PROTEZIONE PARZIALE (${goodPicked}/${totalGood}):</strong> rischio ridotto, ma serve un secondo livello difensivo (<em>Defense in Depth</em>) per mitigare del tutto l'attacco.`;
+    } else {
+      outEl.classList.add('deny');
+      outEl.innerHTML = `<strong>💥 ATTACCO RIUSCITO:</strong> nessuna contromisura efficace attiva! Proprietà compromessa: <strong>${item.triad}</strong>.`;
+    }
+  }
+
+  function load(key) {
+    cur = key;
+    const item = db[key];
+    infoEl.innerHTML = `<strong>Proprietà CIA colpita:</strong> ${item.triad}<br/><br/>${item.desc}`;
+    chksEl.innerHTML = item.defs.map((d) => `<label><input type="checkbox" value="${d.id}" /><span>${d.label}</span></label>`).join('');
+    chksEl.querySelectorAll('input').forEach((i) => i.addEventListener('change', evalState));
+    evalState();
+  }
+
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((x) => x.classList.toggle('active', x === b));
+    load(b.getAttribute('data-atk'));
+  }));
+  load('ddos');
+})();
+</script>

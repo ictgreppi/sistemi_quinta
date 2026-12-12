@@ -1,0 +1,94 @@
+---
+const id = 'lim-mqtt-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Broker MQTT: Topic, Wildcard (+ / #) e QoS</h4>
+    <span class="widget-badge">Simulatore LIM · 3.3</span>
+  </div>
+
+  <div class="mq-top">
+    <label class="mq-f">
+      <span>Publisher (Sensore IoT) · Topic</span>
+      <select class="widget-input" data-el="topic">
+        <option value="scuola/lab1/temp">scuola/lab1/temp (22.4 °C)</option>
+        <option value="scuola/lab2/temp">scuola/lab2/temp (24.1 °C)</option>
+        <option value="scuola/lab1/umidita">scuola/lab1/umidita (48%)</option>
+        <option value="scuola/tetto/meteo/vento">scuola/tetto/meteo/vento (14 km/h)</option>
+      </select>
+    </label>
+    <label class="mq-f">
+      <span>Livello QoS</span>
+      <select class="widget-input" data-el="qos">
+        <option value="0">QoS 0 · At most once (Fire &amp; Forget)</option>
+        <option value="1" selected>QoS 1 · At least once (PUBACK)</option>
+        <option value="2">QoS 2 · Exactly once (4-step Handshake)</option>
+      </select>
+    </label>
+    <button type="button" class="widget-btn primary" data-el="pub">📡 Pubblica Messaggio</button>
+  </div>
+
+  <div class="mq-subs" data-el="subs"></div>
+  <div class="mq-qos-note" data-el="qos-note"></div>
+</div>
+
+<style>
+  .mq-top { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: flex-end; margin-bottom: 0.9rem; }
+  .mq-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--diag-muted); flex: 1 1 200px; }
+  .mq-f select { min-height: 40px; }
+  .mq-subs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
+  .mq-subs :global(.mq-card) { padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid var(--diag-border); background: var(--diag-surface); font-size: 0.85rem; line-height: 1.45; }
+  .mq-subs :global(.mq-card.hit) { border-color: var(--diag-green); background: var(--diag-green-soft); }
+  .mq-qos-note { padding: 0.8rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const topicSel = root.querySelector('[data-el="topic"]');
+  const qosSel = root.querySelector('[data-el="qos"]');
+  const pubBtn = root.querySelector('[data-el="pub"]');
+  const subsEl = root.querySelector('[data-el="subs"]');
+  const qosNote = root.querySelector('[data-el="qos-note"]');
+
+  const subscribers = [
+    { name: 'Dashboard Lab 1', filter: 'scuola/lab1/temp', why: 'Match esatto' },
+    { name: 'Monitor Temperature (+)', filter: 'scuola/+/temp', why: '+ sostituisce un solo livello' },
+    { name: 'Tutti i sensori Lab 1 (+)', filter: 'scuola/lab1/+', why: 'Ogni sensore in lab1' },
+    { name: 'Logger Centrale (#)', filter: 'scuola/#', why: '# cattura tutti i sottolivelli' },
+  ];
+
+  function matchTopic(filter, topic) {
+    const f = filter.split('/');
+    const t = topic.split('/');
+    for (let i = 0; i < f.length; i++) {
+      if (f[i] === '#') return true;
+      if (i >= t.length) return false;
+      if (f[i] !== '+' && f[i] !== t[i]) return false;
+    }
+    return f.length === t.length;
+  }
+
+  const qosInfo = {
+    '0': '<strong>QoS 0 (At most once):</strong> 1 solo pacchetto <code>PUBLISH</code>, nessun ACK. Velocissimo, usato per telemetria frequente dove perdere un campione non è grave.',
+    '1': '<strong>QoS 1 (At least once):</strong> <code>PUBLISH → PUBACK</code>. Garantisce consegna, ma in caso di timeout può produrre duplicati.',
+    '2': '<strong>QoS 2 (Exactly once):</strong> <code>PUBLISH → PUBREC → PUBREL → PUBCOMP</code>. Consegna garantita esattamente una volta, ideale per comandi critici o fatturazione.',
+  };
+
+  function publish() {
+    const topic = topicSel.value;
+    const qos = qosSel.value;
+    subsEl.innerHTML = subscribers.map((s) => {
+      const ok = matchTopic(s.filter, topic);
+      return `<div class="mq-card ${ok ? 'hit' : ''}"><strong>${s.name}</strong><br/>Filtro: <code>${s.filter}</code><br/>${ok ? '✅ <strong>MESSAGGIO RICEVUTO</strong>' : '— Ignorato'}<br/><small>${s.why}</small></div>`;
+    }).join('');
+    qosNote.innerHTML = `Broker MQTT (porta <code>1883</code> / TLS <code>8883</code>) disaccoppia Publisher e Subscriber. ${qosInfo[qos]}`;
+  }
+
+  topicSel.addEventListener('change', publish);
+  qosSel.addEventListener('change', publish);
+  pubBtn.addEventListener('click', publish);
+  publish();
+})();
+</script>

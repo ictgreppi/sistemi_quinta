@@ -1,0 +1,74 @@
+---
+const id = 'lim-dkr-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Comparatore Live: Macchine Virtuali vs Container Docker</h4>
+    <span class="widget-badge">Simulatore LIM · 5.2</span>
+  </div>
+
+  <div class="dk-top">
+    <label class="dk-rng">
+      <span>Numero di microservizi da avviare: <strong data-el="cnt-lbl">6 istanze</strong></span>
+      <input type="range" min="1" max="12" step="1" value="6" data-el="cnt" />
+    </label>
+  </div>
+
+  <div class="dk-cols">
+    <div class="dk-col">
+      <div class="dk-ch">🖥️ Macchine Virtuali (1 Guest OS per app)</div>
+      <div class="dk-metrics" data-el="vm-m"></div>
+      <div class="dk-note">Ogni istanza carica un intero kernel + OS completo (GB su disco, decine di secondi di boot, isolamento hardware forte).</div>
+    </div>
+    <div class="dk-col acc">
+      <div class="dk-ch">🐳 Container Docker (Kernel Linux condiviso)</div>
+      <div class="dk-metrics" data-el="dk-m"></div>
+      <div class="dk-note">Isolamento tramite <code>namespaces</code> e <code>cgroups</code> sul kernel dell'host: avvio in millisecondi, immagini a layer riutilizzabili, portabilità identica dev → prod.</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dk-top { margin-bottom: 0.9rem; }
+  .dk-rng { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.86rem; color: var(--diag-muted); max-width: 420px; }
+  .dk-rng strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .dk-rng input { width: 100%; accent-color: var(--diag-accent); }
+  .dk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+  .dk-col { padding: 0.9rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.65rem; }
+  .dk-col.acc { border-color: var(--diag-accent); background: var(--diag-accent-soft); }
+  .dk-ch { font-weight: 700; font-size: 0.95rem; color: var(--diag-text); }
+  .dk-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+  .dk-metrics :global(.dm) { padding: 0.5rem; border-radius: 8px; background: var(--diag-bg); border: 1px solid var(--diag-border); text-align: center; }
+  .dk-metrics :global(.dm span) { display: block; font-size: 0.72rem; color: var(--diag-muted); }
+  .dk-metrics :global(.dm strong) { font-family: var(--sl-font-mono); font-size: 0.88rem; color: var(--diag-accent); }
+  .dk-note { font-size: 0.85rem; line-height: 1.48; color: var(--diag-muted); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const cntIn = root.querySelector('[data-el="cnt"]');
+  const cntLbl = root.querySelector('[data-el="cnt-lbl"]');
+  const vmM = root.querySelector('[data-el="vm-m"]');
+  const dkM = root.querySelector('[data-el="dk-m"]');
+
+  function render() {
+    const n = Number(cntIn.value);
+    cntLbl.textContent = `${n} ${n === 1 ? 'istanza' : 'istanze'}`;
+    vmM.innerHTML = `
+      <div class="dm"><span>RAM stimata</span><strong>${(n * 2.0).toFixed(1)} GB</strong></div>
+      <div class="dm"><span>Disco</span><strong>${(n * 15).toFixed(0)} GB</strong></div>
+      <div class="dm"><span>Avvio</span><strong>~${n * 18} s</strong></div>
+    `;
+    dkM.innerHTML = `
+      <div class="dm"><span>RAM stimata</span><strong>${(0.25 + n * 0.12).toFixed(2)} GB</strong></div>
+      <div class="dm"><span>Disco (layer)</span><strong>${(0.35 + n * 0.08).toFixed(2)} GB</strong></div>
+      <div class="dm"><span>Avvio</span><strong>~${(0.4 + n * 0.15).toFixed(1)} s</strong></div>
+    `;
+  }
+
+  cntIn.addEventListener('input', render);
+  render();
+})();
+</script>

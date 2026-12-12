@@ -1,0 +1,123 @@
+---
+const id = 'lim-cab-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Verificatore Tratta Cablaggio Strutturato (TIA/EIA-568)</h4>
+    <span class="widget-badge">Simulatore LIM · 8.1</span>
+  </div>
+
+  <div class="cab-grid">
+    <label class="cab-f">
+      <span>Mezzo trasmissivo</span>
+      <select class="widget-input" data-el="cable">
+        <option value="cat5e">UTP Cat 5e (1 Gbps · 100 MHz)</option>
+        <option value="cat6" selected>UTP/FTP Cat 6 (10 Gbps ≤55m · 250 MHz)</option>
+        <option value="cat6a">S/FTP Cat 6A (10 Gbps fino a 100m · 500 MHz)</option>
+        <option value="om4">Fibra Ottica Multimodale OM4 (10/40 Gbps)</option>
+        <option value="os2">Fibra Ottica Monomodale OS2 (Backbone lungo)</option>
+      </select>
+    </label>
+    <label class="cab-f">
+      <span>Cablaggio orizzontale fisso: <strong data-el="h-lbl">75 m</strong></span>
+      <input type="range" min="10" max="150" step="5" value="75" data-el="horiz" />
+    </label>
+    <label class="cab-f">
+      <span>Patch cord totali (armadio + presa): <strong data-el="p-lbl">8 m</strong></span>
+      <input type="range" min="2" max="20" step="1" value="8" data-el="patch" />
+    </label>
+  </div>
+
+  <div class="cab-bar-wrap">
+    <div class="cab-bar-label">
+      <span>Lunghezza totale canale: <strong data-el="tot-lbl">83 m</strong></span>
+      <span data-el="limit-lbl">Limite standard rame: 90 m fisso + 10 m patch = 100 m</span>
+    </div>
+    <div class="cab-track"><div class="cab-fill" data-el="fill"></div></div>
+  </div>
+
+  <div class="cab-res" data-el="res"></div>
+</div>
+
+<style>
+  .cab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+  .cab-f { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; color: var(--diag-muted); }
+  .cab-f strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .cab-f input[type='range'] { width: 100%; accent-color: var(--diag-accent); min-height: 36px; }
+  .cab-f select { min-height: 40px; }
+  .cab-bar-wrap { margin-bottom: 0.9rem; }
+  .cab-bar-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; font-size: 0.84rem; margin-bottom: 0.4rem; color: var(--diag-muted); }
+  .cab-bar-label strong { color: var(--diag-text); font-family: var(--sl-font-mono); }
+  .cab-track { height: 14px; border-radius: 999px; background: var(--diag-surface-2); border: 1px solid var(--diag-border); overflow: hidden; }
+  .cab-fill { height: 100%; width: 50%; border-radius: 999px; transition: width 0.15s ease, background-color 0.15s ease; }
+  .cab-res { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.5; }
+  .cab-res.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .cab-res.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .cab-res.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const cableSel = root.querySelector('[data-el="cable"]');
+  const horizIn = root.querySelector('[data-el="horiz"]');
+  const patchIn = root.querySelector('[data-el="patch"]');
+  const hLbl = root.querySelector('[data-el="h-lbl"]');
+  const pLbl = root.querySelector('[data-el="p-lbl"]');
+  const totLbl = root.querySelector('[data-el="tot-lbl"]');
+  const limitLbl = root.querySelector('[data-el="limit-lbl"]');
+  const fill = root.querySelector('[data-el="fill"]');
+  const res = root.querySelector('[data-el="res"]');
+
+  function render() {
+    const c = cableSel.value;
+    const h = Number(horizIn.value);
+    const p = Number(patchIn.value);
+    const tot = h + p;
+    hLbl.textContent = `${h} m`;
+    pLbl.textContent = `${p} m`;
+    totLbl.textContent = `${tot} m`;
+
+    const isFiber = c === 'om4' || c === 'os2';
+    limitLbl.textContent = isFiber
+      ? (c === 'om4' ? 'Fibra OM4: fino a 400 m a 10 Gbps (immune a EMI)' : 'Fibra OS2: fino a 10+ km (dorsale campus/edificio)')
+      : 'Limite standard rame TIA-568: 90 m fisso + 10 m patch = 100 m';
+
+    const pct = Math.min(100, isFiber ? (tot / 170) * 100 : (tot / 120) * 100);
+    fill.style.width = pct + '%';
+
+    res.className = 'cab-res';
+    if (isFiber) {
+      fill.style.backgroundColor = 'var(--diag-green)';
+      res.classList.add('ok');
+      res.innerHTML = `<strong>Conforme (Fibra Ottica ${c.toUpperCase()}):</strong> tratta da <code>${tot} m</code> ampiamente entro i limiti. Nessuna interferenza elettromagnetica (EMI), ideale per dorsali verticali (<em>backbone</em>) o tratte superiori ai 100 m.`;
+      return;
+    }
+
+    if (h > 90 || p > 10 || tot > 100) {
+      fill.style.backgroundColor = 'var(--diag-rose)';
+      res.classList.add('deny');
+      const reasons = [];
+      if (h > 90) reasons.push(`cablaggio fisso ${h} m > 90 m`);
+      if (p > 10) reasons.push(`patch cord ${p} m > 10 m`);
+      if (tot > 100) reasons.push(`canale totale ${tot} m > 100 m`);
+      res.innerHTML = `<strong>FUORI STANDARD TIA/EIA-568:</strong> superato il limite su rame (${reasons.join(', ')}). Soluzione: spostare l'armadio di piano (IDF) oppure passare a <strong>Fibra Ottica</strong>.`;
+    } else if (c === 'cat6' && tot > 55) {
+      fill.style.backgroundColor = 'var(--diag-amber)';
+      res.classList.add('warn');
+      res.innerHTML = `<strong>Conforme a 1 Gbps (Attenzione a 10 Gbps):</strong> su <code>Cat 6</code> la tratta da <code>${tot} m</code> rispetta lo standard per Gigabit Ethernet, ma supera i 55 m per 10GBASE-T. Per 10 Gbps fino a 100 m serve <strong>Cat 6A</strong>.`;
+    } else {
+      fill.style.backgroundColor = 'var(--diag-green)';
+      res.classList.add('ok');
+      const speed = c === 'cat5e' ? '1 Gbps' : '10 Gbps';
+      res.innerHTML = `<strong>Conforme TIA/EIA-568:</strong> tratta da <code>${tot} m</code> (${h} m fisso + ${p} m patch) valida per <strong>${speed}</strong> su <code>${c.toUpperCase()}</code>.`;
+    }
+  }
+
+  cableSel.addEventListener('change', render);
+  horizIn.addEventListener('input', render);
+  patchIn.addEventListener('input', render);
+  render();
+})();
+</script>

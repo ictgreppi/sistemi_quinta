@@ -1,0 +1,130 @@
+---
+const id = 'lim-fw-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Firewall &amp; Valutazione Top-Down delle ACL</h4>
+    <span class="widget-badge">Simulatore LIM · 2.5</span>
+  </div>
+
+  <div class="fw-bar">
+    <label class="fw-f">
+      <span>Sorgente</span>
+      <select class="widget-input" data-el="src">
+        <option value="ADMIN">PC Admin (192.168.10.5)</option>
+        <option value="LAN">PC Studenti (192.168.20.44)</option>
+        <option value="WAN">Internet (198.51.100.77)</option>
+      </select>
+    </label>
+    <label class="fw-f">
+      <span>Destinazione</span>
+      <select class="widget-input" data-el="dst">
+        <option value="WEB">Web Server DMZ (10.0.50.10)</option>
+        <option value="DB">DB Server LAN (10.0.10.20)</option>
+        <option value="WAN">Internet (Any)</option>
+      </select>
+    </label>
+    <label class="fw-f">
+      <span>Servizio / Porta</span>
+      <select class="widget-input" data-el="port">
+        <option value="443">HTTPS (TCP 443)</option>
+        <option value="22">SSH (TCP 22)</option>
+        <option value="3306">MySQL (TCP 3306)</option>
+        <option value="23">Telnet (TCP 23)</option>
+      </select>
+    </label>
+    <button type="button" class="widget-btn" data-el="swap" title="Inverti la regola 1 e 2 per osservare l'errore di shadowing">⇅ Inverti Regole 1–2 (Test Shadowing)</button>
+  </div>
+
+  <div class="fw-tbl-wrap">
+    <table class="fw-tbl">
+      <thead>
+        <tr><th>#</th><th>Azione</th><th>Sorgente</th><th>Destinazione</th><th>Porta</th><th>Stato</th></tr>
+      </thead>
+      <tbody data-el="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="fw-res" data-el="res"></div>
+</div>
+
+<style>
+  .fw-bar { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: flex-end; margin-bottom: 0.9rem; }
+  .fw-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--diag-muted); flex: 1 1 160px; }
+  .fw-f select { min-height: 40px; }
+  .fw-tbl-wrap { overflow-x: auto; margin-bottom: 0.85rem; }
+  .fw-tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .fw-tbl th, .fw-tbl td { padding: 0.5rem 0.65rem; border: 1px solid var(--diag-border); text-align: left; }
+  .fw-tbl th { background: var(--diag-surface-2); color: var(--diag-accent); }
+  .fw-tbl :global(tr.hit-allow) { background: var(--diag-green-soft); font-weight: 700; }
+  .fw-tbl :global(tr.hit-deny) { background: var(--diag-rose-soft); font-weight: 700; }
+  .fw-tbl :global(tr.skipped) { opacity: 0.45; }
+  .fw-res { padding: 0.8rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.5; }
+  .fw-res.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .fw-res.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const srcSel = root.querySelector('[data-el="src"]');
+  const dstSel = root.querySelector('[data-el="dst"]');
+  const portSel = root.querySelector('[data-el="port"]');
+  const swapBtn = root.querySelector('[data-el="swap"]');
+  const tbody = root.querySelector('[data-el="tbody"]');
+  const res = root.querySelector('[data-el="res"]');
+  let swapped = false;
+
+  function getRules() {
+    const r1 = { act: 'ALLOW', src: 'ADMIN', dst: 'DB', port: '22', lblSrc: 'PC Admin', lblDst: 'DB Server', lblPort: 'SSH (22)' };
+    const r2 = { act: 'DENY', src: 'ANY', dst: 'DB', port: 'ANY', lblSrc: 'ANY', lblDst: 'DB Server', lblPort: 'ANY' };
+    const base = swapped ? [r2, r1] : [r1, r2];
+    return [
+      ...base,
+      { act: 'ALLOW', src: 'ANY', dst: 'WEB', port: '443', lblSrc: 'ANY', lblDst: 'Web DMZ', lblPort: 'HTTPS (443)' },
+      { act: 'ALLOW', src: 'LAN', dst: 'WAN', port: '443', lblSrc: 'PC Studenti', lblDst: 'Internet', lblPort: 'HTTPS (443)' },
+      { act: 'ALLOW', src: 'ADMIN', dst: 'WAN', port: '443', lblSrc: 'PC Admin', lblDst: 'Internet', lblPort: 'HTTPS (443)' },
+      { act: 'DENY', src: 'ANY', dst: 'ANY', port: 'ANY', lblSrc: 'ANY', lblDst: 'ANY (Implicit Deny)', lblPort: 'ANY' },
+    ];
+  }
+
+  function render() {
+    const s = srcSel.value;
+    const d = dstSel.value;
+    const p = portSel.value;
+    const rules = getRules();
+    let hit = -1;
+
+    tbody.innerHTML = rules.map((r, i) => {
+      const m = (r.src === 'ANY' || r.src === s) && (r.dst === 'ANY' || r.dst === d) && (r.port === 'ANY' || r.port === p);
+      let cls = '';
+      let st = 'Nessun match';
+      if (hit !== -1) {
+        cls = 'skipped';
+        st = 'Non valutata (stop al primo match)';
+      } else if (m) {
+        hit = i;
+        cls = r.act === 'ALLOW' ? 'hit-allow' : 'hit-deny';
+        st = r.act === 'ALLOW' ? '✅ MATCH → PERMIT' : '⛔ MATCH → DENY';
+      }
+      return `<tr class="${cls}"><td>${i + 1}</td><td><code>${r.act}</code></td><td>${r.lblSrc}</td><td>${r.lblDst}</td><td>${r.lblPort}</td><td>${st}</td></tr>`;
+    }).join('');
+
+    const w = rules[hit];
+    res.className = 'fw-res ' + (w.act === 'ALLOW' ? 'ok' : 'deny');
+    const shadowNote = swapped && s === 'ADMIN' && d === 'DB' && p === '22'
+      ? ' <strong>Attenzione (Rule Shadowing)!</strong> La regola generica <code>DENY ANY → DB</code> messa prima ha oscurato il permesso specifico dell’Admin!'
+      : '';
+    res.innerHTML = `<strong>Esito Firewall: ${w.act}</strong> (Regola #${hit + 1}). Le ACL vengono lette <em>dall'alto verso il basso</em> fino alla prima corrispondenza; se nessuna regola coincide scatta l'<strong>Implicit Deny</strong> finale.${shadowNote}`;
+  }
+
+  swapBtn.addEventListener('click', () => {
+    swapped = !swapped;
+    swapBtn.classList.toggle('active', swapped);
+    render();
+  });
+  [srcSel, dstSel, portSel].forEach((el) => el.addEventListener('change', render));
+  render();
+})();
+</script>

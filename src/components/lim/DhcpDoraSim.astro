@@ -1,0 +1,66 @@
+---
+const id = 'lim-dhcp-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Ciclo DHCP (DORA) &amp; Rinnovo Lease</h4>
+    <span class="widget-badge">Simulatore LIM · 4.1</span>
+  </div>
+
+  <div class="dh-ctrl">
+    <button type="button" class="widget-btn active" data-st="0">1. Discover</button>
+    <button type="button" class="widget-btn" data-st="1">2. Offer</button>
+    <button type="button" class="widget-btn" data-st="2">3. Request</button>
+    <button type="button" class="widget-btn" data-st="3">4. Acknowledge</button>
+    <button type="button" class="widget-btn" data-st="4">5. Rinnovo T1 (50%)</button>
+    <button type="button" class="widget-btn primary" data-el="next">Passo Successivo ▶</button>
+  </div>
+
+  <div class="dh-pkt" data-el="pkt"></div>
+  <div class="dh-detail" data-el="detail"></div>
+</div>
+
+<style>
+  .dh-ctrl { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .dh-pkt { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem; }
+  .dh-pkt :global(.dh-b) { padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.18rem; }
+  .dh-pkt :global(.dh-b span) { font-size: 0.76rem; color: var(--diag-muted); }
+  .dh-pkt :global(.dh-b strong) { font-family: var(--sl-font-mono); font-size: 0.88rem; color: var(--diag-accent); }
+  .dh-detail { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-accent); font-size: 0.91rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-st]');
+  const nextBtn = root.querySelector('[data-el="next"]');
+  const pkt = root.querySelector('[data-el="pkt"]');
+  const detail = root.querySelector('[data-el="detail"]');
+  let idx = 0;
+
+  const steps = [
+    { dir: 'Client ➔ Tutti (Broadcast)', src: '0.0.0.0 : UDP 68', dst: '255.255.255.255 : UDP 67', ip: 'Nessuno ancora', txt: '<strong>D — DHCPDISCOVER:</strong> il client appena acceso non ha un IP. Invia un broadcast su tutta la LAN (o attraverso un <em>DHCP Relay Agent</em>) chiedendo: "C\'è un server DHCP?"' },
+    { dir: 'Server DHCP ➔ Client', src: '192.168.10.2 : UDP 67', dst: '255.255.255.255 : UDP 68', ip: 'Proposto: 192.168.10.50/24', txt: '<strong>O — DHCPOFFER:</strong> il server riserva temporaneamente <code>192.168.10.50</code> dal pool e invia l\'offerta con Subnet Mask, Default Gateway (<code>.1</code>), DNS (<code>.2</code>) e Lease Time (<code>8 ore</code>).' },
+    { dir: 'Client ➔ Tutti (Broadcast)', src: '0.0.0.0 : UDP 68', dst: '255.255.255.255 : UDP 67', ip: 'Accettato: 192.168.10.50', txt: '<strong>R — DHCPREQUEST:</strong> il client accetta formalmente l\'offerta del server <code>192.168.10.2</code>. Usa ancora il broadcast per avvisare eventuali altri server DHCP di liberare le loro offerte.' },
+    { dir: 'Server DHCP ➔ Client', src: '192.168.10.2 : UDP 67', dst: '255.255.255.255 : UDP 68', ip: 'Attivo: 192.168.10.50/24', txt: '<strong>A — DHCPACK:</strong> il server conferma l\'assegnazione e registra il binding <code>MAC ↔ 192.168.10.50</code> nella tabella dei lease. Il client configura la scheda di rete ed è operativo!' },
+    { dir: 'Client ➔ Server (Unicast)', src: '192.168.10.50 : UDP 68', dst: '192.168.10.2 : UDP 67', ip: 'Rinnovo Lease (8h → 8h)', txt: '<strong>Rinnovo al timer T1 (50% del Lease = 4 ore):</strong> il client contatta il server <strong>in Unicast</strong> con un <code>DHCPREQUEST</code> per rinnovare lo stesso IP senza interrompere le connessioni.' },
+  ];
+
+  function render() {
+    btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    const s = steps[idx];
+    pkt.innerHTML = `
+      <div class="dh-b"><span>Direzione</span><strong>${s.dir}</strong></div>
+      <div class="dh-b"><span>Sorgente (IP:Porta)</span><strong>${s.src}</strong></div>
+      <div class="dh-b"><span>Destinazione (IP:Porta)</span><strong>${s.dst}</strong></div>
+      <div class="dh-b"><span>Stato IP Client</span><strong>${s.ip}</strong></div>
+    `;
+    detail.innerHTML = s.txt;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => { idx = Number(b.getAttribute('data-st')); render(); }));
+  nextBtn.addEventListener('click', () => { idx = (idx + 1) % steps.length; render(); });
+  render();
+})();
+</script>

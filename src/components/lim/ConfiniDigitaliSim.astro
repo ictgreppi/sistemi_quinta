@@ -1,0 +1,77 @@
+---
+const id = 'lim-civ-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Esploratore Casi Reali: Confini Fisici vs Confini Digitali</h4>
+    <span class="widget-badge">Educazione Civica · LIM</span>
+  </div>
+
+  <div class="cv-tabs">
+    <button type="button" class="widget-btn active" data-c="gdpr">🇪🇺 Dati Cloud &amp; GDPR</button>
+    <button type="button" class="widget-btn" data-c="geo">🌍 Geoblocking &amp; DNS</button>
+    <button type="button" class="widget-btn" data-c="splint">🧱 Splinternet &amp; Censura</button>
+    <button type="button" class="widget-btn" data-c="id">🪪 Identità &amp; Diritti Digitali</button>
+  </div>
+
+  <div class="cv-card" data-el="card"></div>
+</div>
+
+<style>
+  .cv-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .cv-card { padding: 0.95rem 1.1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.92rem; line-height: 1.55; }
+  .cv-card :global(.cv-row) { margin-top: 0.55rem; }
+  .cv-card :global(.cv-q) { margin-top: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 8px; background: var(--diag-accent-soft); border-left: 3px solid var(--diag-accent); font-style: italic; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-c]');
+  const card = root.querySelector('[data-el="card"]');
+
+  const cases = {
+    gdpr: {
+      title: 'Sovranità dei Dati e Giurisdizione (GDPR vs Cloud extra-UE)',
+      phys: 'I server fisici risiedono in un datacenter negli Stati Uniti o in Irlanda, soggetti alle leggi dello Stato ospitante.',
+      virt: 'Un cittadino europeo usa un\'app dal proprio smartphone in Italia: il <strong>GDPR</strong> tutela i suoi dati indipendentemente da dove si trova il server.',
+      q: 'Spunto di discussione in classe: chi decide le regole quando un dato attraversa in 30 ms tre continenti diversi?',
+    },
+    geo: {
+      title: 'Confini Artificiali in Rete: Geoblocking e Filtraggio IP/DNS',
+      phys: 'Internet nasce come rete globale senza frontiere basata su instradamento BGP e indirizzi IP.',
+      virt: 'Attraverso database GeoIP e filtraggio DNS, piattaforme streaming e Stati ricreano "dogane digitali" basate sull\'IP di provenienza.',
+      q: 'Spunto di discussione in classe: quali sono i limiti tecnici e giuridici dell\'uso di VPN per aggirare un confine geografico digitale?',
+    },
+    splint: {
+      title: 'Frammentazione di Internet (Splinternet) e Libertà di Informazione',
+      phys: 'Cavi sottomarini, IXP nazionali e gateway ISP diventano punti fisici di controllo statale (es. Great Firewall).',
+      virt: 'La rete globale rischia di dividersi in "blocchi" nazionali incompatibili dove accesso all\'informazione e protocolli vengono limitati.',
+      q: 'Spunto di discussione in classe: l\'accesso a una rete libera e neutrale (Net Neutrality) dovrebbe essere riconosciuto come diritto fondamentale?',
+    },
+    id: {
+      title: 'Cittadinanza Digitale, Identità (SPID/CIE) e Responsabilità',
+      phys: 'Nel mondo reale l\'identità è certificata da documenti fisici e confini anagrafici comunali/nazionali.',
+      virt: 'Online la reputazione, i diritti (diritto all\'oblio, privacy) e i reati (cyberbullismo, diffamazione) superano i confini fisici ma hanno conseguenze legali reali.',
+      q: 'Spunto di discussione in classe: in che modo anonimato tecnico e responsabilità civile possono convivere in una democrazia digitale?',
+    },
+  };
+
+  function render(k) {
+    const c = cases[k];
+    card.innerHTML = `
+      <div><strong>${c.title}</strong></div>
+      <div class="cv-row"><strong>Dimensione Fisica:</strong> ${c.phys}</div>
+      <div class="cv-row"><strong>Dimensione Digitale:</strong> ${c.virt}</div>
+      <div class="cv-q">${c.q}</div>
+    `;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-c'));
+  }));
+  render('gdpr');
+})();
+</script>

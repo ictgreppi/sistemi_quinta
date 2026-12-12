@@ -1,0 +1,100 @@
+---
+const id = 'lim-hyp-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Risorse Server: Hypervisor Tipo 1 (Bare-Metal) vs Tipo 2 (Hosted)</h4>
+    <span class="widget-badge">Simulatore LIM · 5.1</span>
+  </div>
+
+  <div class="hy-top">
+    <button type="button" class="widget-btn active" data-t="t1">Tipo 1 · Bare-Metal (ESXi / Proxmox)</button>
+    <button type="button" class="widget-btn" data-t="t2">Tipo 2 · Hosted (VirtualBox / VMware WS)</button>
+    <label class="hy-rng">
+      <span>Numero VM attive (4 GB RAM ciascuna): <strong data-el="n-lbl">4 VM</strong></span>
+      <input type="range" min="1" max="8" step="1" value="4" data-el="n" />
+    </label>
+  </div>
+
+  <div class="hy-grid">
+    <div class="hy-stack" data-el="stack"></div>
+    <div class="hy-meter">
+      <div class="hy-m-head"><span>RAM Server Fisico (32 GB totali)</span><strong data-el="ram-lbl">17 / 32 GB</strong></div>
+      <div class="hy-bar"><div class="hy-fill" data-el="fill"></div></div>
+      <div class="hy-note" data-el="note"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hy-top { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem; }
+  .hy-rng { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; color: var(--diag-muted); flex: 1 1 200px; }
+  .hy-rng strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .hy-rng input { width: 100%; accent-color: var(--diag-accent); }
+  .hy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.9rem; }
+  .hy-stack { display: flex; flex-direction: column; gap: 0.35rem; }
+  .hy-stack :global(.hy-layer) { padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--diag-border); background: var(--diag-surface); text-align: center; font-size: 0.84rem; font-weight: 700; }
+  .hy-stack :global(.hy-layer.acc) { background: var(--diag-accent-soft); border-color: var(--diag-accent); color: var(--diag-accent); }
+  .hy-stack :global(.hy-layer.warn) { background: var(--diag-amber-soft); border-color: var(--diag-amber); color: var(--diag-amber); }
+  .hy-meter { padding: 0.85rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.6rem; }
+  .hy-m-head { display: flex; justify-content: space-between; font-size: 0.84rem; }
+  .hy-m-head strong { font-family: var(--sl-font-mono); color: var(--diag-accent); }
+  .hy-bar { height: 14px; border-radius: 999px; background: var(--diag-bg); border: 1px solid var(--diag-border); overflow: hidden; }
+  .hy-fill { height: 100%; transition: width 0.15s, background-color 0.15s; }
+  .hy-note { font-size: 0.88rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-t]');
+  const nIn = root.querySelector('[data-el="n"]');
+  const nLbl = root.querySelector('[data-el="n-lbl"]');
+  const stack = root.querySelector('[data-el="stack"]');
+  const ramLbl = root.querySelector('[data-el="ram-lbl"]');
+  const fill = root.querySelector('[data-el="fill"]');
+  const note = root.querySelector('[data-el="note"]');
+  let type = 't1';
+
+  function render() {
+    const n = Number(nIn.value);
+    nLbl.textContent = `${n} VM`;
+    const overhead = type === 't1' ? 1.5 : 6;
+    const total = overhead + n * 4;
+    const pct = Math.min(100, (total / 32) * 100);
+    ramLbl.textContent = `${total.toFixed(1)} / 32 GB`;
+    fill.style.width = pct + '%';
+    fill.style.backgroundColor = total > 32 ? 'var(--diag-rose)' : total > 26 ? 'var(--diag-amber)' : 'var(--diag-green)';
+
+    if (type === 't1') {
+      stack.innerHTML = `
+        <div class="hy-layer">${n} × Macchine Virtuali (Guest OS + App)</div>
+        <div class="hy-layer acc">Hypervisor Tipo 1 Bare-Metal (~1.5 GB overhead)</div>
+        <div class="hy-layer">Hardware Server (CPU VT-x/AMD-V · 32 GB RAM)</div>
+      `;
+      note.innerHTML = total > 32
+        ? '<strong>⚠️ Overcommitment RAM:</strong> richieste superiori ai 32 GB fisici! Serve <em>ballooning</em> o un secondo nodo in cluster.'
+        : '<strong>Datacenter &amp; Produzione:</strong> accesso diretto all’hardware senza OS host intermedio. Massime prestazioni, live migration e sicurezza di isolamento.';
+    } else {
+      stack.innerHTML = `
+        <div class="hy-layer">${n} × Macchine Virtuali (Guest OS + App)</div>
+        <div class="hy-layer acc">Hypervisor Tipo 2 (Applicazione utente)</div>
+        <div class="hy-layer warn">Sistema Operativo Host (Windows / Linux · ~6 GB overhead)</div>
+        <div class="hy-layer">Hardware PC / Workstation (32 GB RAM)</div>
+      `;
+      note.innerHTML = total > 32
+        ? '<strong>⚠️ RAM Saturata (Swapping!):</strong> l’OS Host consuma già ~6 GB; con troppe VM il sistema degrada pesantemente.'
+        : '<strong>Laboratorio &amp; Sviluppo:</strong> semplicissimo da installare sul proprio PC, ma introduce un doppio livello di scheduling (OS Host + Guest OS).';
+    }
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    type = b.getAttribute('data-t');
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render();
+  }));
+  nIn.addEventListener('input', render);
+  render();
+})();
+</script>

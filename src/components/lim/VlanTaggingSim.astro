@@ -1,0 +1,141 @@
+---
+const id = 'lim-vlan-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Switch VLAN &amp; Tagging IEEE 802.1Q</h4>
+    <span class="widget-badge">Simulatore LIM · 1.2</span>
+  </div>
+
+  <div class="vlan-bar">
+    <label class="vlan-sel">
+      <span>Host Sorgente (Switch A)</span>
+      <select class="widget-input" data-el="src">
+        <option value="10">PC-1 · VLAN 10 (Amministrazione)</option>
+        <option value="20">PC-2 · VLAN 20 (Studenti)</option>
+        <option value="30">PC-3 · VLAN 30 (Server)</option>
+      </select>
+    </label>
+    <label class="vlan-sel">
+      <span>Destinazione (Switch B)</span>
+      <select class="widget-input" data-el="dst">
+        <option value="10">PC-4 · VLAN 10 (Amministrazione)</option>
+        <option value="20">PC-5 · VLAN 20 (Studenti)</option>
+        <option value="30">PC-6 · VLAN 30 (Server)</option>
+        <option value="BCAST">Broadcast L2 (FF:FF:FF:FF:FF:FF)</option>
+      </select>
+    </label>
+    <label class="vlan-check">
+      <input type="checkbox" data-el="roas" />
+      <span>Attiva Router-on-a-Stick (Inter-VLAN L3)</span>
+    </label>
+  </div>
+
+  <div class="vlan-stage">
+    <svg viewBox="0 0 680 185" role="img" aria-label="Schema Switch VLAN Access e Trunk 802.1Q">
+      <!-- Switch A -->
+      <rect x="20" y="52" width="145" height="82" rx="10" fill="var(--diag-surface)" stroke="var(--diag-accent)" stroke-width="2" />
+      <text x="92" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="var(--diag-text)">SWITCH A</text>
+      <text x="92" y="104" text-anchor="middle" font-size="11" fill="var(--diag-muted)" data-svg="src-lbl">Access: VLAN 10</text>
+      <text x="92" y="122" text-anchor="middle" font-size="10" fill="var(--diag-accent)">Inserisce Tag 802.1Q</text>
+
+      <!-- Link Trunk -->
+      <line x1="165" y1="93" x2="355" y2="93" stroke="var(--diag-accent)" stroke-width="4" stroke-dasharray="8,5" />
+      <rect x="200" y="64" width="120" height="24" rx="6" fill="var(--diag-surface-2)" stroke="var(--diag-accent)" stroke-width="1.5" />
+      <text x="260" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--diag-accent)">TRUNK 802.1Q</text>
+      <text x="260" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--diag-amber)" data-svg="tag-lbl">VID = 10 (4 byte)</text>
+
+      <!-- Switch B -->
+      <rect x="355" y="52" width="145" height="82" rx="10" fill="var(--diag-surface)" stroke="var(--diag-accent)" stroke-width="2" />
+      <text x="427" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="var(--diag-text)">SWITCH B</text>
+      <text x="427" y="104" text-anchor="middle" font-size="11" fill="var(--diag-muted)" data-svg="dst-lbl">Access: VLAN 10</text>
+      <text x="427" y="122" text-anchor="middle" font-size="10" fill="var(--diag-accent)">Rimuove Tag (Untagged)</text>
+
+      <!-- Router L3 opzionale -->
+      <rect x="545" y="52" width="115" height="82" rx="10" fill="var(--diag-surface-2)" stroke="var(--diag-border)" stroke-width="2" data-svg="roas-box" />
+      <text x="602" y="85" text-anchor="middle" font-size="12" font-weight="800" fill="var(--diag-text)">ROUTER L3</text>
+      <text x="602" y="105" text-anchor="middle" font-size="10" fill="var(--diag-muted)" data-svg="roas-st">SPENTO</text>
+      <line x1="500" y1="93" x2="545" y2="93" stroke="var(--diag-border)" stroke-width="2.5" data-svg="roas-line" />
+    </svg>
+  </div>
+
+  <div class="vlan-frame">
+    <span class="vf-seg">MAC Dest</span>
+    <span class="vf-seg">MAC Src</span>
+    <span class="vf-seg tag" data-el="tag-chip">802.1Q · TPID 0x8100 · VID 10</span>
+    <span class="vf-seg">Type/Len</span>
+    <span class="vf-seg">Payload IP</span>
+    <span class="vf-seg">FCS</span>
+  </div>
+
+  <div class="vlan-result" data-el="res"></div>
+</div>
+
+<style>
+  .vlan-bar { display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: flex-end; margin-bottom: 1rem; }
+  .vlan-sel { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; color: var(--diag-muted); flex: 1 1 200px; }
+  .vlan-sel select { min-height: 40px; }
+  .vlan-check { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0.4rem 0.75rem; border-radius: 8px; border: 1px solid var(--diag-border); background: var(--diag-surface); font-size: 0.86rem; cursor: pointer; }
+  .vlan-check input { width: 18px; height: 18px; accent-color: var(--diag-accent); }
+  .vlan-stage { padding: 0.6rem; border-radius: 10px; background: var(--diag-bg); border: 1px solid var(--diag-border); margin-bottom: 0.85rem; overflow-x: auto; }
+  .vlan-stage svg { width: 100%; min-width: 520px; height: auto; display: block; }
+  .vlan-frame { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem; font-family: var(--sl-font-mono); font-size: 0.78rem; }
+  .vf-seg { padding: 0.35rem 0.55rem; border-radius: 6px; background: var(--diag-surface); border: 1px solid var(--diag-border); }
+  .vf-seg.tag { background: var(--diag-amber-soft); border-color: var(--diag-amber); color: var(--diag-amber); font-weight: 700; }
+  .vlan-result { padding: 0.8rem 1rem; border-radius: 10px; font-size: 0.92rem; line-height: 1.5; border: 1px solid var(--diag-border); }
+  .vlan-result.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .vlan-result.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .vlan-result.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const srcSel = root.querySelector('[data-el="src"]');
+  const dstSel = root.querySelector('[data-el="dst"]');
+  const roasChk = root.querySelector('[data-el="roas"]');
+  const srcLbl = root.querySelector('[data-svg="src-lbl"]');
+  const dstLbl = root.querySelector('[data-svg="dst-lbl"]');
+  const tagLbl = root.querySelector('[data-svg="tag-lbl"]');
+  const tagChip = root.querySelector('[data-el="tag-chip"]');
+  const roasBox = root.querySelector('[data-svg="roas-box"]');
+  const roasSt = root.querySelector('[data-svg="roas-st"]');
+  const roasLine = root.querySelector('[data-svg="roas-line"]');
+  const res = root.querySelector('[data-el="res"]');
+
+  function render() {
+    const s = srcSel.value;
+    const d = dstSel.value;
+    const roas = roasChk.checked;
+
+    srcLbl.textContent = `Access: VLAN ${s}`;
+    dstLbl.textContent = d === 'BCAST' ? `Solo porte VLAN ${s}` : `Access: VLAN ${d}`;
+    tagLbl.textContent = `VID = ${s} (4 byte)`;
+    tagChip.textContent = `802.1Q · TPID 0x8100 · VID ${s}`;
+    roasBox.setAttribute('stroke', roas ? 'var(--diag-accent)' : 'var(--diag-border)');
+    roasLine.setAttribute('stroke', roas ? 'var(--diag-accent)' : 'var(--diag-border)');
+    roasSt.textContent = roas ? 'ATTIVO (sub-if)' : 'SPENTO';
+
+    res.className = 'vlan-result';
+    if (d === 'BCAST') {
+      res.classList.add('ok');
+      res.innerHTML = `<strong>Dominio di Broadcast isolato:</strong> il frame broadcast della <code>VLAN ${s}</code> attraversa il trunk con <code>VID ${s}</code> e viene consegnato <strong>solo</strong> agli host della <code>VLAN ${s}</code> su Switch B. Le altre VLAN non ricevono alcun disturbo.`;
+    } else if (s === d) {
+      res.classList.add('ok');
+      res.innerHTML = `<strong>Consegna diretta Layer 2 (OK):</strong> Sorgente e Destinazione appartengono entrambe alla <code>VLAN ${s}</code>. Switch A aggiunge il tag 802.1Q sul trunk e Switch B lo rimuove prima di consegnarlo sulla porta access.`;
+    } else if (roas) {
+      res.classList.add('warn');
+      res.innerHTML = `<strong>Instradamento Inter-VLAN (Layer 3 OK):</strong> gli switch da soli isolano <code>VLAN ${s}</code> e <code>VLAN ${d}</code>, ma il <strong>Router-on-a-Stick</strong> riceve il frame sulla sotto-interfaccia <code>.${s}</code>, esegue routing IP e lo inoltra sulla sotto-interfaccia <code>.${d}</code>.`;
+    } else {
+      res.classList.add('deny');
+      res.innerHTML = `<strong>Traffico BLOCCATO (isolamento L2):</strong> <code>VLAN ${s}</code> e <code>VLAN ${d}</code> sono reti logiche separate. Senza un dispositivo Layer 3 (Router-on-a-Stick o Switch L3), il frame non può mai passare da una VLAN all'altra.`;
+    }
+  }
+
+  srcSel.addEventListener('change', render);
+  dstSel.addEventListener('change', render);
+  roasChk.addEventListener('change', render);
+  render();
+})();
+</script>

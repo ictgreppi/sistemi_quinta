@@ -1,0 +1,105 @@
+---
+const id = 'lim-ad-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Esploratore Active Directory: OU, Distinguished Name (LDAP) &amp; GPO</h4>
+    <span class="widget-badge">Simulatore LIM · 4.4</span>
+  </div>
+
+  <div class="ad-grid">
+    <div class="ad-tree">
+      <div class="ad-th">Albero di Dominio <code>greppi.local</code></div>
+      <button type="button" class="ad-node active" data-n="dom">🏛️ Dominio: greppi.local</button>
+      <button type="button" class="ad-node l1" data-n="ou-stud">📁 OU: Studenti</button>
+      <button type="button" class="ad-node l2" data-n="usr-mario">👤 Utente: Mario Rossi (5IA)</button>
+      <button type="button" class="ad-node l1" data-n="ou-doc">📁 OU: Docenti</button>
+      <button type="button" class="ad-node l2" data-n="usr-prof">👤 Utente: Prof. Privitera</button>
+      <button type="button" class="ad-node l1" data-n="ou-lab">📁 OU: Laboratori (PC)</button>
+    </div>
+
+    <div class="ad-inspector" data-el="insp"></div>
+  </div>
+</div>
+
+<style>
+  .ad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+  .ad-tree { padding: 0.8rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.35rem; }
+  .ad-th { font-size: 0.82rem; font-weight: 700; color: var(--diag-accent); margin-bottom: 0.25rem; }
+  .ad-node { text-align: left; padding: 0.48rem 0.7rem; min-height: 40px; border-radius: 8px; border: 1px solid var(--diag-border); background: var(--diag-bg); color: var(--diag-text); font-size: 0.86rem; cursor: pointer; }
+  .ad-node.l1 { margin-left: 1rem; }
+  .ad-node.l2 { margin-left: 2rem; }
+  .ad-node.active { border-color: var(--diag-accent); background: var(--diag-accent-soft); font-weight: 700; }
+  .ad-inspector { padding: 0.9rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.55; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-n]');
+  const insp = root.querySelector('[data-el="insp"]');
+
+  const nodes = {
+    dom: {
+      dn: 'DC=greppi,DC=local',
+      type: 'Dominio Active Directory (Domain Controller)',
+      gpo: ['Default Domain Policy (Password complessa ≥10 car., blocco dopo 5 tentativi)', 'Kerberos Ticket Lifetime: 10 ore'],
+      ldap: '(&(objectClass=domain)(dc=greppi))',
+      note: 'Radice amministrativa e di sicurezza: tutte le GPO collegate qui vengono ereditate dalle OU figlie (ordine <strong>LSDOU</strong>).',
+    },
+    'ou-stud': {
+      dn: 'OU=Studenti,DC=greppi,DC=local',
+      type: 'Organizational Unit (Contenitore GPO)',
+      gpo: ['Ereditata: Default Domain Policy', 'GPO-Studenti: Blocca Pannello di Controllo e prompt amministratore', 'GPO-Studenti: Mappa disco di rete Z:\\\\server\\condivisa'],
+      ldap: '(&(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))',
+      note: 'Le OU organizzano utenti e PC per delega e applicazione mirata delle Group Policy.',
+    },
+    'usr-mario': {
+      dn: 'CN=Mario Rossi,OU=Studenti,DC=greppi,DC=local',
+      type: 'Oggetto Utente (membro del gruppo G_5IA)',
+      gpo: ['Ereditate da Dominio + OU=Studenti', 'Accesso cartella /5IA tramite gruppo di sicurezza (AGDLP)'],
+      ldap: '(sAMAccountName=m.rossi)',
+      note: 'All\'accesso, Kerberos rilascia un <strong>TGT</strong> (Ticket Granting Ticket) con i SID dei gruppi di Mario per il Single Sign-On su tutta la LAN.',
+    },
+    'ou-doc': {
+      dn: 'OU=Docenti,DC=greppi,DC=local',
+      type: 'Organizational Unit',
+      gpo: ['Ereditata: Default Domain Policy', 'GPO-Docenti: Accesso stampanti sala prof e cartella Registro'],
+      ldap: '(ou=Docenti)',
+      note: 'Separando Docenti e Studenti in due OU distinte si applicano criteri di sicurezza differenti senza conflitti.',
+    },
+    'usr-prof': {
+      dn: 'CN=Prof. Privitera,OU=Docenti,DC=greppi,DC=local',
+      type: 'Oggetto Utente (membro di G_Docenti_Informatica)',
+      gpo: ['Ereditate da Dominio + OU=Docenti', 'Nessun blocco da GPO-Studenti'],
+      ldap: '(&(objectClass=user)(memberOf=CN=G_Docenti_Informatica,OU=Docenti,DC=greppi,DC=local))',
+      note: 'Query LDAP (porta <code>389</code> / LDAPS <code>636</code>) usata da app web e RADIUS per verificare credenziali e appartenenza ai gruppi.',
+    },
+    'ou-lab': {
+      dn: 'OU=Laboratori,DC=greppi,DC=local',
+      type: 'Organizational Unit (Computer Accounts)',
+      gpo: ['Ereditata: Default Domain Policy', 'GPO-Lab: Installazione automatica software didattico + spegnimento ore 19:00', 'GPO-Lab: Disabilita porte USB di massa'],
+      ldap: '(objectClass=computer)',
+      note: 'Le GPO Computer si applicano all\'avvio del PC indipendentemente da quale utente effettuerà il login.',
+    },
+  };
+
+  function render(k) {
+    const d = nodes[k];
+    insp.innerHTML = `
+      <div><strong>Distinguished Name (LDAP):</strong><br/><code>${d.dn}</code></div>
+      <div style="margin-top:0.55rem;"><strong>Tipo oggetto:</strong> ${d.type}</div>
+      <div style="margin-top:0.55rem;"><strong>Filtro Query LDAP tipico:</strong><br/><code>${d.ldap}</code></div>
+      <div style="margin-top:0.55rem;"><strong>Group Policy (GPO) applicate:</strong><ul style="margin:0.3rem 0 0;padding-left:1.15rem;">${d.gpo.map((g) => `<li>${g}</li>`).join('')}</ul></div>
+      <div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--diag-border);">${d.note}</div>
+    `;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-n'));
+  }));
+  render('dom');
+})();
+</script>

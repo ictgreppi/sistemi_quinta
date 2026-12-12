@@ -1,0 +1,74 @@
+---
+const id = 'lim-dns-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Risoluzione DNS &amp; Ispettore Resource Record</h4>
+    <span class="widget-badge">Simulatore LIM · 4.2</span>
+  </div>
+
+  <div class="dns-bar">
+    <button type="button" class="widget-btn active" data-rec="A">Record A (IPv4)</button>
+    <button type="button" class="widget-btn" data-rec="AAAA">Record AAAA (IPv6)</button>
+    <button type="button" class="widget-btn" data-rec="CNAME">Record CNAME (Alias)</button>
+    <button type="button" class="widget-btn" data-rec="MX">Record MX (Posta)</button>
+    <button type="button" class="widget-btn" data-rec="TXT">Record TXT (SPF/DMARC)</button>
+    <label class="dns-chk"><input type="checkbox" data-el="cache" /><span>Simula risposta in Cache (TTL attivo)</span></label>
+  </div>
+
+  <div class="dns-chain" data-el="chain"></div>
+  <div class="dns-ans" data-el="ans"></div>
+</div>
+
+<style>
+  .dns-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.9rem; }
+  .dns-chk { display: flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.3rem 0.7rem; border-radius: 8px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.84rem; cursor: pointer; }
+  .dns-chk input { width: 18px; height: 18px; accent-color: var(--diag-accent); }
+  .dns-chain { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.85rem; }
+  .dns-chain :global(.dc-step) { flex: 1 1 120px; padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--diag-surface); border: 1px solid var(--diag-border); text-align: center; font-size: 0.8rem; }
+  .dns-chain :global(.dc-step.hit) { border-color: var(--diag-accent); background: var(--diag-accent-soft); font-weight: 700; }
+  .dns-chain :global(.dc-step.dim) { opacity: 0.38; }
+  .dns-ans { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-accent); font-size: 0.9rem; line-height: 1.55; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-rec]');
+  const cacheChk = root.querySelector('[data-el="cache"]');
+  const chainEl = root.querySelector('[data-el="chain"]');
+  const ansEl = root.querySelector('[data-el="ans"]');
+  let rec = 'A';
+
+  const recs = {
+    A: { q: 'www.villagreppi.edu.it', val: '185.45.12.88', ttl: '3600s', desc: 'Mappa un nome di dominio al suo <strong>indirizzo IPv4</strong> a 32 bit.' },
+    AAAA: { q: 'www.villagreppi.edu.it', val: '2001:db8:85a3::8a2e', ttl: '3600s', desc: 'Mappa un nome di dominio al suo <strong>indirizzo IPv6</strong> a 128 bit.' },
+    CNAME: { q: 'portale.villagreppi.edu.it', val: '→ www.villagreppi.edu.it', ttl: '1800s', desc: 'Crea un <strong>alias</strong> verso un altro nome canonico (richiede poi la risoluzione del record A target).' },
+    MX: { q: 'villagreppi.edu.it', val: '10 mail.villagreppi.edu.it', ttl: '3600s', desc: 'Indica il <strong>server di posta SMTP</strong> responsabile del dominio (numero più basso = priorità maggiore).' },
+    TXT: { q: 'villagreppi.edu.it', val: '"v=spf1 include:_spf.google.com ~all"', ttl: '600s', desc: 'Testo libero usato per <strong>sicurezza email (SPF, DKIM, DMARC)</strong> e verifica proprietà dominio.' },
+  };
+
+  function render() {
+    const cached = cacheChk.checked;
+    const r = recs[rec];
+    const nodes = [
+      { n: '1. Client / Stub', sub: 'UDP/TCP 53', hit: true },
+      { n: '2. Resolver Ricorsivo', sub: cached ? 'CACHE HIT ⚡' : 'Interroga gerarchia', hit: true },
+      { n: '3. Root Server (.)', sub: 'Rinvia a .it', hit: !cached },
+      { n: '4. TLD Server (.it)', sub: 'Rinvia a NS scuola', hit: !cached },
+      { n: '5. Authoritative NS', sub: `Fornisce ${rec}`, hit: !cached },
+    ];
+    chainEl.innerHTML = nodes.map((x) => `<div class="dc-step ${x.hit ? 'hit' : 'dim'}">${x.n}<br/><small>${x.sub}</small></div>`).join('');
+    ansEl.innerHTML = `<strong>Query:</strong> <code>${r.q}</code> · Tipo <code>${rec}</code> → <strong>Risposta:</strong> <code>${r.val}</code> (TTL <code>${r.ttl}</code>)<br/>${r.desc} ${cached ? '<br/><strong>Cache Hit:</strong> risposta immediata dal Resolver locale senza interrogare Root/TLD/Authoritative finché il <code>TTL</code> non scade.' : '<br/><strong>Risoluzione completa:</strong> il Resolver ricorsivo esegue query iterative verso Root → TLD → Authoritative e salva il risultato in cache.'}`;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    rec = b.getAttribute('data-rec');
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render();
+  }));
+  cacheChk.addEventListener('change', render);
+  render();
+})();
+</script>

@@ -1,0 +1,98 @@
+---
+const id = 'lim-vpn-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Ispettore Tunnel VPN: Traffico in Chiaro vs IPSec / WireGuard</h4>
+    <span class="widget-badge">Simulatore LIM · 2.1</span>
+  </div>
+
+  <div class="vpn-controls">
+    <button type="button" class="widget-btn active" data-mode="plain">Senza VPN (In chiaro)</button>
+    <button type="button" class="widget-btn" data-mode="ipsec">VPN Site-to-Site (IPSec ESP)</button>
+    <button type="button" class="widget-btn" data-mode="wg">VPN Remote Access (WireGuard)</button>
+    <label class="vpn-msg">
+      <span>Messaggio inviato:</span>
+      <input type="text" class="widget-input" data-el="msg" value="LOGIN user=admin pass=Greppi2026" />
+    </label>
+  </div>
+
+  <div class="vpn-boxes">
+    <div class="vpn-card">
+      <div class="vpn-card-h">1. Pacchetto creato dal PC / LAN</div>
+      <div class="vpn-pkt" data-el="orig"></div>
+    </div>
+    <div class="vpn-card highlight">
+      <div class="vpn-card-h">2. Cosa intercetta uno sniffer su Internet / ISP</div>
+      <div class="vpn-pkt" data-el="wire"></div>
+    </div>
+  </div>
+
+  <div class="vpn-note" data-el="note"></div>
+</div>
+
+<style>
+  .vpn-controls { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-bottom: 1rem; }
+  .vpn-msg { display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; color: var(--diag-muted); flex: 1 1 260px; }
+  .vpn-msg input { flex: 1; min-width: 180px; }
+  .vpn-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem; margin-bottom: 0.9rem; }
+  .vpn-card { padding: 0.9rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); }
+  .vpn-card.highlight { border-color: var(--diag-accent); }
+  .vpn-card-h { font-size: 0.82rem; font-weight: 700; color: var(--diag-accent); margin-bottom: 0.55rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .vpn-pkt { display: flex; flex-wrap: wrap; gap: 0.35rem; font-family: var(--sl-font-mono); font-size: 0.8rem; }
+  .vpn-pkt :global(.seg) { padding: 0.35rem 0.55rem; border-radius: 6px; border: 1px solid var(--diag-border); background: var(--diag-bg); word-break: break-all; }
+  .vpn-pkt :global(.seg.enc) { background: var(--diag-green-soft); border-color: var(--diag-green); color: var(--diag-green); font-weight: 700; }
+  .vpn-pkt :global(.seg.warn) { background: var(--diag-rose-soft); border-color: var(--diag-rose); color: var(--diag-rose); font-weight: 700; }
+  .vpn-pkt :global(.seg.hdr) { background: var(--diag-amber-soft); border-color: var(--diag-amber); color: var(--diag-amber); }
+  .vpn-note { padding: 0.8rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-mode]');
+  const msgIn = root.querySelector('[data-el="msg"]');
+  const origEl = root.querySelector('[data-el="orig"]');
+  const wireEl = root.querySelector('[data-el="wire"]');
+  const noteEl = root.querySelector('[data-el="note"]');
+  let mode = 'plain';
+
+  function pseudoCipher(str, seed) {
+    let out = '';
+    for (let i = 0; i < Math.min(28, Math.max(12, str.length)); i++) {
+      const code = (str.charCodeAt(i % str.length) * 31 + i * 17 + seed) & 255;
+      out += code.toString(16).padStart(2, '0');
+    }
+    return out;
+  }
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function render() {
+    const txt = msgIn.value || 'dati riservati';
+    origEl.innerHTML = `<span class="seg hdr">IP Src: 192.168.10.25</span><span class="seg hdr">IP Dst: 10.50.0.10</span><span class="seg">Payload: ${esc(txt)}</span>`;
+
+    if (mode === 'plain') {
+      wireEl.innerHTML = `<span class="seg hdr">IP Pubblico Src → Dst</span><span class="seg warn">IN CHIARO: ${esc(txt)}</span>`;
+      noteEl.innerHTML = `<strong>Rischio intercettazione:</strong> su una rete pubblica (Wi-Fi bar, ISP) chiunque esegua sniffing legge immediatamente IP privati/destinazioni e contenuto del payload.`;
+    } else if (mode === 'ipsec') {
+      wireEl.innerHTML = `<span class="seg hdr">Outer IP: 203.0.113.1 → 198.51.100.5</span><span class="seg hdr">ESP Header</span><span class="seg enc">Cifrato AES-256: 0x${pseudoCipher(txt, 73)}…</span><span class="seg hdr">HMAC-SHA256</span>`;
+      noteEl.innerHTML = `<strong>Tunnel IPSec Site-to-Site (Modalità Tunnel):</strong> l'intero pacchetto IP originale (inclusi gli IP privati interni <code>192.168.10.25 → 10.50.0.10</code>) viene cifrato e incapsulato tra i due gateway aziendali. L'integrità è garantita dall'HMAC.`;
+    } else {
+      wireEl.innerHTML = `<span class="seg hdr">UDP :51820 (Client → VPN GW)</span><span class="seg enc">ChaCha20-Poly1305: 0x${pseudoCipher(txt, 149)}…</span>`;
+      noteEl.innerHTML = `<strong>VPN Remote Access (WireGuard):</strong> tunnel leggero su UDP <code>51820</code> con crittografia autenticata <em>ChaCha20-Poly1305</em> e chiavi pubbliche Curve25519. Bassa latenza e riconnessione istantanea per smart working.`;
+    }
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    mode = b.getAttribute('data-mode');
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render();
+  }));
+  msgIn.addEventListener('input', render);
+  render();
+})();
+</script>

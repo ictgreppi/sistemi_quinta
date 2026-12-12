@@ -1,0 +1,71 @@
+---
+const id = 'lim-cld-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Matrice Interattiva di Responsabilità Cloud (On-Premise · IaaS · PaaS · SaaS)</h4>
+    <span class="widget-badge">Simulatore LIM · 5.3</span>
+  </div>
+
+  <div class="cl-tabs">
+    <button type="button" class="widget-btn" data-m="onprem">On-Premise</button>
+    <button type="button" class="widget-btn active" data-m="iaas">IaaS (AWS EC2 / Azure VM)</button>
+    <button type="button" class="widget-btn" data-m="paas">PaaS (App Service / Heroku)</button>
+    <button type="button" class="widget-btn" data-m="saas">SaaS (Microsoft 365 / Gmail)</button>
+  </div>
+
+  <div class="cl-legend">
+    <span class="cl-tag cli">👤 Gestito dal Cliente</span>
+    <span class="cl-tag prv">☁️ Gestito dal Cloud Provider</span>
+  </div>
+
+  <div class="cl-stack" data-el="stack"></div>
+  <div class="cl-note" data-el="note"></div>
+</div>
+
+<style>
+  .cl-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+  .cl-legend { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.8rem; font-size: 0.82rem; font-weight: 700; }
+  .cl-tag { padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--diag-border); }
+  .cl-tag.cli { background: var(--diag-amber-soft); border-color: var(--diag-amber); color: var(--diag-amber); }
+  .cl-tag.prv { background: var(--diag-green-soft); border-color: var(--diag-green); color: var(--diag-green); }
+  .cl-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.45rem; margin-bottom: 0.85rem; }
+  .cl-stack :global(.cl-row) { padding: 0.55rem 0.7rem; border-radius: 8px; border: 1px solid var(--diag-border); font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-weight: 600; }
+  .cl-stack :global(.cl-row.cli) { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .cl-stack :global(.cl-row.prv) { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .cl-note { padding: 0.8rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-m]');
+  const stack = root.querySelector('[data-el="stack"]');
+  const note = root.querySelector('[data-el="note"]');
+
+  const layers = ['Dati & Utenti', 'Applicazioni', 'Runtime & Middleware', 'Sistema Operativo', 'Virtualizzazione', 'Server & Storage', 'Networking & Datacenter'];
+  const cut = { onprem: 7, iaas: 4, paas: 2, saas: 1 };
+  const notes = {
+    onprem: '<strong>On-Premise:</strong> controllo totale su tutto lo stack, ma massimo costo di acquisto (<em>CapEx</em>), manutenzione hardware, raffreddamento e sicurezza fisica.',
+    iaas: '<strong>IaaS (Infrastructure as a Service):</strong> il provider gestisce datacenter, server e hypervisor; il cliente gestisce OS, patch, firewall applicativi e software (<em>OpEx</em> pay-per-use).',
+    paas: '<strong>PaaS (Platform as a Service):</strong> ideale per gli sviluppatori: pensi solo al codice della tua app e ai dati; OS, runtime e scaling automatico sono a carico del provider.',
+    saas: '<strong>SaaS (Software as a Service):</strong> software pronto via browser (es. Teams, Registro Elettronico, Google Workspace). Al cliente restano solo la gestione degli utenti e dei dati.',
+  };
+
+  function render(m) {
+    const k = cut[m];
+    stack.innerHTML = layers.map((name, i) => {
+      const isCli = i < k;
+      return `<div class="cl-row ${isCli ? 'cli' : 'prv'}"><span>${name}</span><span>${isCli ? '👤' : '☁️'}</span></div>`;
+    }).join('');
+    note.innerHTML = notes[m];
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-m'));
+  }));
+  render('iaas');
+})();
+</script>

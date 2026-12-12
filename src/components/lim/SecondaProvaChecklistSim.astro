@@ -1,0 +1,62 @@
+---
+const id = 'lim-sp-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Checklist Interattiva di Svolgimento — Seconda Prova</h4>
+    <span class="widget-badge">Esame di Stato · 9.1</span>
+  </div>
+
+  <div class="sp-prog-head">
+    <span>Avanzamento svolgimento traccia: <strong data-el="cnt">0 / 7 fasi</strong></span>
+    <button type="button" class="widget-btn" data-el="reset">Azzera spunte</button>
+  </div>
+  <div class="sp-track"><div class="sp-fill" data-el="fill"></div></div>
+
+  <div class="sp-list">
+    <label class="sp-item"><input type="checkbox" /><span><strong>1. Analisi requisiti &amp; ipotesi aggiuntive:</strong> elenca sedi, numero host per reparto, server pubblici (DMZ) e vincoli di sicurezza/disponibilità.</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>2. Topologia fisica e logica:</strong> disegna lo schema di rete (Router perimetrale, Firewall, DMZ, Switch Core/Access, VLAN, collegamenti ridondati/WAN).</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>3. Piano di indirizzamento IP (VLSM):</strong> ordina le sottoreti dalla più grande alla più piccola, indica Network ID, Mask, Gateway, Range Host e Broadcast senza sovrapposizioni.</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>4. Segmentazione e Routing:</strong> specifica ID delle VLAN, porte Access/Trunk 802.1Q, Inter-VLAN routing e protocolli di routing (Statico / OSPF).</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>5. Sicurezza Perimetrale &amp; Accessi:</strong> definisci regole Firewall/ACL (con Implicit Deny), NAT/PAT verso Internet, VPN Site-to-Site/Remote e autenticazione (802.1X/MFA).</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>6. Servizi di Rete &amp; Continuità:</strong> descrivi DHCP, DNS, Active Directory/LDAP, virtualizzazione/container e piano Backup 3-2-1 (RPO/RTO).</span></label>
+    <label class="sp-item"><input type="checkbox" /><span><strong>7. Verifica finale &amp; Quesiti opzionali:</strong> rileggi le richieste esatte della traccia, controlla coerenza tra schema e tabella IP, e rispondi ai quesiti scelti nella seconda parte.</span></label>
+  </div>
+
+  <div class="sp-done" data-el="done" hidden>✅ Ottimo lavoro! Hai coperto tutte le 7 fasi fondamentali richieste in una Seconda Prova di Sistemi e Reti.</div>
+</div>
+
+<style>
+  .sp-prog-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.88rem; margin-bottom: 0.45rem; }
+  .sp-prog-head strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .sp-track { height: 10px; border-radius: 999px; background: var(--diag-surface-2); border: 1px solid var(--diag-border); overflow: hidden; margin-bottom: 0.9rem; }
+  .sp-fill { height: 100%; width: 0%; background: var(--diag-accent); transition: width 0.18s ease; }
+  .sp-list { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sp-item { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.88rem; line-height: 1.45; cursor: pointer; }
+  .sp-item input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: var(--diag-accent); }
+  .sp-item:has(input:checked) { border-color: var(--diag-green); background: var(--diag-green-soft); }
+  .sp-done { margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: 10px; background: var(--diag-green-soft); border: 1px solid var(--diag-green); font-weight: 700; font-size: 0.92rem; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const chks = Array.from(root.querySelectorAll('input[type="checkbox"]'));
+  const cnt = root.querySelector('[data-el="cnt"]');
+  const fill = root.querySelector('[data-el="fill"]');
+  const done = root.querySelector('[data-el="done"]');
+  const reset = root.querySelector('[data-el="reset"]');
+
+  function update() {
+    const n = chks.filter((c) => c.checked).length;
+    cnt.textContent = `${n} / ${chks.length} fasi`;
+    fill.style.width = `${(n / chks.length) * 100}%`;
+    done.hidden = n !== chks.length;
+  }
+
+  chks.forEach((c) => c.addEventListener('change', update));
+  reset.addEventListener('click', () => { chks.forEach((c) => { c.checked = false; }); update(); });
+  update();
+})();
+</script>

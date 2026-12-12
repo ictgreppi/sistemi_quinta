@@ -1,0 +1,122 @@
+---
+const id = 'lim-rt-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Routing Table &amp; Longest Prefix Match</h4>
+    <span class="widget-badge">Simulatore LIM · 1.3</span>
+  </div>
+
+  <div class="rt-top">
+    <label class="rt-in-wrap">
+      <span>IP Destinazione pacchetto in ingresso</span>
+      <input type="text" class="widget-input" data-el="dest" value="10.10.2.45" />
+    </label>
+    <div class="rt-presets">
+      <button type="button" class="widget-btn" data-ip="10.10.2.45">10.10.2.45 (Host Lab)</button>
+      <button type="button" class="widget-btn" data-ip="10.10.2.1">10.10.2.1 (Server /32)</button>
+      <button type="button" class="widget-btn" data-ip="10.10.9.8">10.10.9.8 (Altra LAN)</button>
+      <button type="button" class="widget-btn" data-ip="8.8.8.8">8.8.8.8 (Internet)</button>
+    </div>
+  </div>
+
+  <div class="rt-table-wrap">
+    <table class="rt-table">
+      <thead>
+        <tr>
+          <th>Rete Destinazione</th>
+          <th>Prefisso</th>
+          <th>Next-Hop / Interfaccia</th>
+          <th>Origine (AD)</th>
+          <th>Esito Match</th>
+        </tr>
+      </thead>
+      <tbody data-el="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="rt-decision" data-el="decision"></div>
+</div>
+
+<style>
+  .rt-top { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; margin-bottom: 1rem; }
+  .rt-in-wrap { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; color: var(--diag-muted); min-width: 190px; }
+  .rt-presets { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .rt-table-wrap { overflow-x: auto; margin-bottom: 0.85rem; }
+  .rt-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .rt-table th, .rt-table td { padding: 0.55rem 0.7rem; border: 1px solid var(--diag-border); text-align: left; }
+  .rt-table th { background: var(--diag-surface-2); color: var(--diag-accent); }
+  .rt-table :global(tr.rt-match) { background: var(--diag-amber-soft); }
+  .rt-table :global(tr.rt-win) { background: var(--diag-green-soft); font-weight: 700; }
+  .rt-decision { padding: 0.8rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-accent); font-size: 0.92rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const input = root.querySelector('[data-el="dest"]');
+  const tbody = root.querySelector('[data-el="tbody"]');
+  const decision = root.querySelector('[data-el="decision"]');
+
+  const routes = [
+    { net: '0.0.0.0', cidr: 0, via: 'ISP-GW (203.0.113.1)', proto: 'Static Default (1)' },
+    { net: '10.10.0.0', cidr: 16, via: 'Router-Core (10.0.0.2)', proto: 'OSPF (110)' },
+    { net: '10.10.2.0', cidr: 24, via: 'Gig0/1 (Connected)', proto: 'Direct (0)' },
+    { net: '10.10.2.0', cidr: 26, via: 'Firewall-DMZ (10.10.2.62)', proto: 'Static (1)' },
+    { net: '10.10.2.1', cidr: 32, via: 'Server-DNS (10.10.2.1)', proto: 'Host Route (1)' },
+  ];
+
+  function toInt(ip) {
+    const p = ip.trim().split('.').map(Number);
+    if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    return (((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3]) >>> 0;
+  }
+
+  function matches(ipInt, netStr, cidr) {
+    if (cidr === 0) return true;
+    const mask = (0xffffffff << (32 - cidr)) >>> 0;
+    return (ipInt & mask) === (toInt(netStr) & mask);
+  }
+
+  function render() {
+    const ipInt = toInt(input.value);
+    if (ipInt === null) {
+      decision.innerHTML = 'Inserisci un indirizzo IPv4 valido (es. <code>10.10.2.45</code>).';
+      return;
+    }
+
+    let bestIdx = -1;
+    let bestCidr = -1;
+    const states = routes.map((r, idx) => {
+      const ok = matches(ipInt, r.net, r.cidr);
+      if (ok && r.cidr > bestCidr) {
+        bestCidr = r.cidr;
+        bestIdx = idx;
+      }
+      return ok;
+    });
+
+    tbody.innerHTML = routes.map((r, idx) => {
+      const win = idx === bestIdx;
+      const ok = states[idx];
+      const cls = win ? 'rt-win' : ok ? 'rt-match' : '';
+      const badge = win ? '✅ SCELTA (più specifica)' : ok ? '✓ Match (meno specifica)' : '— Nessun match';
+      return `<tr class="${cls}"><td><code>${r.net}/${r.cidr}</code></td><td>/${r.cidr}</td><td>${r.via}</td><td>${r.proto}</td><td>${badge}</td></tr>`;
+    }).join('');
+
+    const w = routes[bestIdx];
+    const matchCount = states.filter(Boolean).length;
+    decision.innerHTML = `<strong>Decisione del Router:</strong> trovate <strong>${matchCount}</strong> rotte compatibili per <code>${input.value.trim()}</code>. Per la regola del <strong>Longest Prefix Match</strong> vince <code>${w.net}/${w.cidr}</code> (prefisso <strong>/${w.cidr}</strong> più lungo) → inoltro su <strong>${w.via}</strong>.`;
+  }
+
+  input.addEventListener('input', render);
+  root.querySelectorAll('[data-ip]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      input.value = btn.getAttribute('data-ip');
+      render();
+    });
+  });
+  render();
+})();
+</script>

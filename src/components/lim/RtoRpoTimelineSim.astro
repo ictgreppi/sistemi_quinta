@@ -1,0 +1,74 @@
+---
+const id = 'lim-dr-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Timeline Incidente: RPO, RTO &amp; Siti di Disaster Recovery</h4>
+    <span class="widget-badge">Simulatore LIM · 6.1</span>
+  </div>
+
+  <div class="dr-tabs">
+    <button type="button" class="widget-btn" data-site="cold">Cold Site (Backup giornaliero)</button>
+    <button type="button" class="widget-btn active" data-site="warm">Warm Site (Replica oraria)</button>
+    <button type="button" class="widget-btn" data-site="hot">Hot Site (Replica sincrona Active-Active)</button>
+  </div>
+
+  <div class="dr-timeline">
+    <div class="dr-seg rpo"><strong data-el="rpo-v">RPO: 1 ora</strong><small>Dati persi (dall'ultimo backup al guasto)</small></div>
+    <div class="dr-boom">⚡ INCIDENTE</div>
+    <div class="dr-seg rto"><strong data-el="rto-v">RTO: 2 ore</strong><small>Fermo servizio (dal guasto al ripristino)</small></div>
+  </div>
+
+  <div class="dr-note" data-el="note"></div>
+</div>
+
+<style>
+  .dr-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .dr-timeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; margin-bottom: 0.9rem; }
+  .dr-seg { flex: 1 1 190px; padding: 0.85rem; border-radius: 10px; border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.2rem; text-align: center; }
+  .dr-seg.rpo { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .dr-seg.rto { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+  .dr-seg strong { font-family: var(--sl-font-mono); font-size: 1rem; color: var(--diag-text); }
+  .dr-seg small { font-size: 0.78rem; color: var(--diag-muted); }
+  .dr-boom { display: grid; place-items: center; padding: 0.55rem 0.85rem; border-radius: 10px; background: var(--diag-surface-2); border: 2px solid var(--diag-rose); color: var(--diag-rose); font-weight: 800; font-size: 0.84rem; }
+  .dr-note { padding: 0.85rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-site]');
+  const rpoV = root.querySelector('[data-el="rpo-v"]');
+  const rtoV = root.querySelector('[data-el="rto-v"]');
+  const note = root.querySelector('[data-el="note"]');
+
+  const sites = {
+    cold: {
+      rpo: 'RPO: fino a 24 ore', rto: 'RTO: 24 – 72 ore',
+      txt: '<strong>Cold Site (Costo basso):</strong> locale con corrente e rete ma senza server già accesi/configurati. Si ripristinano i dati dai backup (Regola <strong>3-2-1</strong>: 3 copie, 2 supporti diversi, 1 copia offsite/immutabile).',
+    },
+    warm: {
+      rpo: 'RPO: 15 min – 2 ore', rto: 'RTO: 1 – 4 ore',
+      txt: '<strong>Warm Site (Compromesso ideale PMI/Scuole):</strong> infrastruttura parzialmente pronta con repliche periodiche dei database e VM. Equilibrio ottimale tra costi di esercizio e continuità operativa.',
+    },
+    hot: {
+      rpo: 'RPO: ≈ 0 secondi', rto: 'RTO: secondi / pochi minuti',
+      txt: '<strong>Hot Site / Active-Active (Mission Critical — Banche, Sanità):</strong> replica sincrona in tempo reale e failover automatico immediato. Massima Business Continuity ma costo infrastrutturale elevato.',
+    },
+  };
+
+  function render(k) {
+    const s = sites[k];
+    rpoV.textContent = s.rpo;
+    rtoV.textContent = s.rto;
+    note.innerHTML = s.txt;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('active', x === b));
+    render(b.getAttribute('data-site'));
+  }));
+  render('warm');
+})();
+</script>

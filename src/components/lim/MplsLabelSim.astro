@@ -1,0 +1,87 @@
+---
+const id = 'lim-mpls-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore MPLS Label Switching (PUSH · SWAP · POP)</h4>
+    <span class="widget-badge">Simulatore LIM · 3.1</span>
+  </div>
+
+  <div class="mpls-ctrl">
+    <button type="button" class="widget-btn active" data-hop="0">1. CE → Ingress LER (PUSH)</button>
+    <button type="button" class="widget-btn" data-hop="1">2. Core LSR-1 (SWAP)</button>
+    <button type="button" class="widget-btn" data-hop="2">3. Core LSR-2 (SWAP)</button>
+    <button type="button" class="widget-btn" data-hop="3">4. Egress LER → CE (POP)</button>
+    <button type="button" class="widget-btn primary" data-el="next">Prossimo Hop ▶</button>
+  </div>
+
+  <div class="mpls-path">
+    <div class="mp-node" data-n="0"><strong>Ingress LER</strong><small>PUSH Label 104</small></div>
+    <span class="mp-arr">➔</span>
+    <div class="mp-node" data-n="1"><strong>Core LSR-1</strong><small>SWAP 104 → 208</small></div>
+    <span class="mp-arr">➔</span>
+    <div class="mp-node" data-n="2"><strong>Core LSR-2</strong><small>SWAP 208 → 315</small></div>
+    <span class="mp-arr">➔</span>
+    <div class="mp-node" data-n="3"><strong>Egress LER</strong><small>POP → IP puro</small></div>
+  </div>
+
+  <div class="mp-frame" data-el="frame"></div>
+  <div class="mp-desc" data-el="desc"></div>
+</div>
+
+<style>
+  .mpls-ctrl { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+  .mpls-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.9rem; }
+  .mp-node { flex: 1 1 125px; padding: 0.65rem; border-radius: 10px; background: var(--diag-surface); border: 2px solid var(--diag-border); text-align: center; display: flex; flex-direction: column; gap: 0.15rem; }
+  .mp-node.active { border-color: var(--diag-accent); background: var(--diag-accent-soft); }
+  .mp-node small { font-size: 0.74rem; color: var(--diag-muted); font-family: var(--sl-font-mono); }
+  .mp-arr { color: var(--diag-accent); font-weight: 800; }
+  .mp-frame { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.8rem; font-family: var(--sl-font-mono); font-size: 0.82rem; }
+  .mp-frame :global(.mf) { padding: 0.38rem 0.6rem; border-radius: 6px; border: 1px solid var(--diag-border); background: var(--diag-surface); }
+  .mp-frame :global(.mf.lbl) { background: var(--diag-amber-soft); border-color: var(--diag-amber); color: var(--diag-amber); font-weight: 700; }
+  .mp-desc { padding: 0.8rem 1rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); font-size: 0.91rem; line-height: 1.5; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const btns = root.querySelectorAll('[data-hop]');
+  const nodes = root.querySelectorAll('[data-n]');
+  const nextBtn = root.querySelector('[data-el="next"]');
+  const frameEl = root.querySelector('[data-el="frame"]');
+  const descEl = root.querySelector('[data-el="desc"]');
+  let hop = 0;
+
+  const hops = [
+    {
+      label: 'MPLS Shim (32 bit) · Label: 104 · EXP: 5 (VoIP) · TTL: 64',
+      desc: '<strong>PUSH (Ingress LER):</strong> il router di bordo classifica il flusso (FEC) una sola volta e inserisce l’etichetta MPLS da 32 bit tra Layer 2 e Layer 3 ("Livello 2.5").',
+    },
+    {
+      label: 'MPLS Shim (32 bit) · Label: 208 · EXP: 5 (VoIP) · TTL: 63',
+      desc: '<strong>SWAP su Core LSR-1:</strong> il router di dorsale <strong>non guarda la tabella IP</strong>; consulta solo la LFIB, sostituisce la label <code>104 → 208</code> e commuta il pacchetto ad altissima velocità.',
+    },
+    {
+      label: 'MPLS Shim (32 bit) · Label: 315 · EXP: 5 (VoIP) · TTL: 62',
+      desc: '<strong>SWAP su Core LSR-2:</strong> seconda commutazione su Label Switched Path (LSP) con garanzia di QoS (campo <code>EXP=5</code> per traffico vocale/critico).',
+    },
+    {
+      label: null,
+      desc: '<strong>POP (Egress LER):</strong> l’etichetta MPLS viene rimossa definitivamente e il pacchetto IP originale viene consegnato alla rete cliente (CE) di destinazione.',
+    },
+  ];
+
+  function render() {
+    btns.forEach((b, i) => b.classList.toggle('active', i === hop));
+    nodes.forEach((n, i) => n.classList.toggle('active', i === hop));
+    const h = hops[hop];
+    frameEl.innerHTML = `<span class="mf">Header L2 (Ethernet)</span>${h.label ? `<span class="mf lbl">${h.label}</span>` : ''}<span class="mf">Header IP (10.1.0.5 → 10.2.0.9)</span><span class="mf">Payload VoIP</span>`;
+    descEl.innerHTML = h.desc;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => { hop = Number(b.getAttribute('data-hop')); render(); }));
+  nextBtn.addEventListener('click', () => { hop = (hop + 1) % 4; render(); });
+  render();
+})();
+</script>

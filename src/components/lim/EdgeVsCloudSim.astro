@@ -1,0 +1,87 @@
+---
+const id = 'lim-edge-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Simulatore Architettura: Edge Computing vs Cloud Centrale</h4>
+    <span class="widget-badge">Simulatore LIM · 5.4</span>
+  </div>
+
+  <div class="ed-ctrl">
+    <label class="ed-f">
+      <span>Telecamere / Sensori attivi: <strong data-el="n-lbl">20 nodi</strong></span>
+      <input type="range" min="2" max="100" step="2" value="20" data-el="n" />
+    </label>
+    <label class="ed-f">
+      <span>Dati grezzi per sensore: <strong data-el="r-lbl">4 Mbps</strong></span>
+      <input type="range" min="1" max="12" step="1" value="4" data-el="r" />
+    </label>
+    <label class="ed-f">
+      <span>Architettura</span>
+      <select class="widget-input" data-el="arch">
+        <option value="cloud">Solo Cloud Centrale (invio dati grezzi)</option>
+        <option value="edge" selected>Edge Computing (pre-elaborazione locale 95%)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="ed-stats" data-el="stats"></div>
+  <div class="ed-note" data-el="note"></div>
+</div>
+
+<style>
+  .ed-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; margin-bottom: 0.9rem; }
+  .ed-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.84rem; color: var(--diag-muted); }
+  .ed-f strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .ed-f input[type='range'] { width: 100%; accent-color: var(--diag-accent); min-height: 36px; }
+  .ed-f select { min-height: 40px; }
+  .ed-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
+  .ed-stats :global(.ed-b) { padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.2rem; }
+  .ed-stats :global(.ed-b span) { font-size: 0.78rem; color: var(--diag-muted); }
+  .ed-stats :global(.ed-b strong) { font-family: var(--sl-font-mono); font-size: 0.96rem; color: var(--diag-accent); }
+  .ed-note { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+  .ed-note.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .ed-note.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const nIn = root.querySelector('[data-el="n"]');
+  const rIn = root.querySelector('[data-el="r"]');
+  const archSel = root.querySelector('[data-el="arch"]');
+  const nLbl = root.querySelector('[data-el="n-lbl"]');
+  const rLbl = root.querySelector('[data-el="r-lbl"]');
+  const stats = root.querySelector('[data-el="stats"]');
+  const note = root.querySelector('[data-el="note"]');
+
+  function render() {
+    const n = Number(nIn.value);
+    const r = Number(rIn.value);
+    const isEdge = archSel.value === 'edge';
+    nLbl.textContent = `${n} nodi`;
+    rLbl.textContent = `${r} Mbps`;
+
+    const rawBw = n * r;
+    const wanBw = isEdge ? Math.max(0.5, rawBw * 0.05) : rawBw;
+    const latency = isEdge ? '3 – 8 ms (locale)' : `${Math.round(55 + wanBw * 0.25)} ms (WAN + Cloud)`;
+    const offline = isEdge ? 'Continua a operare (autonomo)' : 'Bloccato se cade Internet';
+
+    stats.innerHTML = `
+      <div class="ed-b"><span>Traffico generato locale</span><strong>${rawBw} Mbps</strong></div>
+      <div class="ed-b"><span>Banda WAN verso Cloud</span><strong>${wanBw.toFixed(1)} Mbps</strong></div>
+      <div class="ed-b"><span>Latenza di risposta</span><strong>${latency}</strong></div>
+      <div class="ed-b"><span>Resilienza offline</span><strong>${offline}</strong></div>
+    `;
+    note.className = 'ed-note ' + (isEdge ? 'ok' : 'warn');
+    note.innerHTML = isEdge
+      ? `<strong>Edge Computing (Risparmio banda WAN: 95%):</strong> il gateway Edge filtra e analizza il flusso video/sensori in loco, inviando al Cloud solo metadati, allarmi e statistiche aggregate.`
+      : `<strong>Cloud Centrale:</strong> inviare <code>${rawBw} Mbps</code> di dati grezzi satura facilmente il collegamento Internet, aumenta i costi di traffico/storage Cloud e impedisce risposte in tempo reale (es. frenata d'emergenza).`;
+  }
+
+  [nIn, rIn].forEach((i) => i.addEventListener('input', render));
+  archSel.addEventListener('change', render);
+  render();
+})();
+</script>

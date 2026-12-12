@@ -1,0 +1,87 @@
+---
+const id = 'lim-http-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Ispettore HTTP/HTTPS: Metodi, Status Code &amp; Sicurezza TLS</h4>
+    <span class="widget-badge">Simulatore LIM · 4.3</span>
+  </div>
+
+  <div class="ht-bar">
+    <label class="ht-f">
+      <span>Protocollo</span>
+      <select class="widget-input" data-el="proto">
+        <option value="https" selected>HTTPS (TCP 443 · TLS 1.3)</option>
+        <option value="http">HTTP (TCP 80 · In chiaro)</option>
+      </select>
+    </label>
+    <label class="ht-f">
+      <span>Richiesta simulata</span>
+      <select class="widget-input" data-el="req">
+        <option value="200">GET /dispense/vlan → 200 OK</option>
+        <option value="301">GET http://sito → 301 Moved Permanently</option>
+        <option value="401">GET /area-docenti (senza token) → 401 Unauthorized</option>
+        <option value="403">DELETE /registro (utente studente) → 403 Forbidden</option>
+        <option value="404">GET /pagina-inesistente → 404 Not Found</option>
+        <option value="500">POST /api/voti (crash DB) → 500 Internal Server Error</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="ht-panes">
+    <div class="ht-pane"><div class="ht-ph">HTTP Request</div><pre data-el="req-box"></pre></div>
+    <div class="ht-pane"><div class="ht-ph">HTTP Response</div><pre data-el="res-box"></pre></div>
+  </div>
+  <div class="ht-note" data-el="note"></div>
+</div>
+
+<style>
+  .ht-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem; }
+  .ht-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--diag-muted); flex: 1 1 220px; }
+  .ht-f select { min-height: 40px; }
+  .ht-panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; margin-bottom: 0.85rem; }
+  .ht-pane { padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); }
+  .ht-ph { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--diag-accent); margin-bottom: 0.4rem; }
+  .ht-pane pre { margin: 0; font-family: var(--sl-font-mono); font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; color: var(--diag-text); background: transparent; border: none; padding: 0; }
+  .ht-note { padding: 0.8rem 1rem; border-radius: 10px; border: 1px solid var(--diag-border); font-size: 0.9rem; line-height: 1.5; }
+  .ht-note.ok { background: var(--diag-green-soft); border-color: var(--diag-green); }
+  .ht-note.warn { background: var(--diag-amber-soft); border-color: var(--diag-amber); }
+  .ht-note.deny { background: var(--diag-rose-soft); border-color: var(--diag-rose); }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const protoSel = root.querySelector('[data-el="proto"]');
+  const reqSel = root.querySelector('[data-el="req"]');
+  const reqBox = root.querySelector('[data-el="req-box"]');
+  const resBox = root.querySelector('[data-el="res-box"]');
+  const note = root.querySelector('[data-el="note"]');
+
+  const cases = {
+    '200': { m: 'GET /dispense/vlan HTTP/2', st: '200 OK', body: 'Content-Type: text/html\n<html>...</html>', cls: 'ok', exp: '<strong>2xx Successo:</strong> la risorsa richiesta è stata trovata e restituita correttamente.' },
+    '301': { m: 'GET / HTTP/1.1', st: '301 Moved Permanently', body: 'Location: https://appunti.scuola.it/', cls: 'warn', exp: '<strong>3xx Redirect:</strong> il server reindirizza permanentemente il browser verso la versione sicura HTTPS.' },
+    '401': { m: 'GET /area-docenti HTTP/2', st: '401 Unauthorized', body: 'WWW-Authenticate: Bearer', cls: 'deny', exp: '<strong>401 (Non Autenticato):</strong> manca l\'identità (cookie/token). Il client deve prima effettuare il login.' },
+    '403': { m: 'DELETE /registro/5A HTTP/2', st: '403 Forbidden', body: '{"error": "Ruolo insufficiente"}', cls: 'deny', exp: '<strong>403 (Non Autorizzato):</strong> il server sa chi sei, ma il tuo ruolo non ha i permessi per questa operazione.' },
+    '404': { m: 'GET /pagina-inesistente HTTP/2', st: '404 Not Found', body: '{"error": "Risorsa non trovata"}', cls: 'warn', exp: '<strong>404 Errore Client:</strong> l\'URL richiesto non corrisponde ad alcuna risorsa sul server.' },
+    '500': { m: 'POST /api/voti HTTP/2', st: '500 Internal Server Error', body: '{"error": "Database unreachable"}', cls: 'deny', exp: '<strong>5xx Errore Server:</strong> la richiesta era valida ma si è verificato un guasto lato backend/database.' },
+  };
+
+  function render() {
+    const p = protoSel.value;
+    const c = cases[reqSel.value];
+    reqBox.textContent = `${c.m}\nHost: appunti.scuola.it\nUser-Agent: Browser/5IA\nAccept: text/html, application/json`;
+    resBox.textContent = `HTTP/2 ${c.st}\nStrict-Transport-Security: max-age=31536000\n${c.body}`;
+    note.className = 'ht-note ' + (p === 'http' ? 'warn' : c.cls);
+    const tlsTxt = p === 'https'
+      ? '<strong>Canale HTTPS (TLS 1.3):</strong> certificato X.509 verificato da CA + sessione cifrata (Riservatezza, Integrità, Autenticità del server).'
+      : '<strong>⚠️ Canale HTTP in chiaro (TCP 80):</strong> intestazioni, cookie di sessione e body viaggiano leggibili da qualsiasi sniffer sulla rete!';
+    note.innerHTML = `${c.exp}<br/>${tlsTxt}`;
+  }
+
+  protoSel.addEventListener('change', render);
+  reqSel.addEventListener('change', render);
+  render();
+})();
+</script>

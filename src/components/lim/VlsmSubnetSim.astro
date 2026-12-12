@@ -1,0 +1,180 @@
+---
+const id = 'lim-vlsm-' + Math.random().toString(36).slice(2, 8);
+---
+<div class="widget-lim not-content no-print" id={id}>
+  <div class="widget-header">
+    <h4 class="widget-title">Calcolatore Interattivo Subnetting CIDR &amp; VLSM</h4>
+    <span class="widget-badge">Simulatore LIM · 1.1</span>
+  </div>
+
+  <div class="vlsm-controls">
+    <label class="vlsm-field">
+      <span>Indirizzo IPv4</span>
+      <input type="text" class="widget-input" data-el="ip" value="192.168.10.45" aria-label="Indirizzo IPv4" />
+    </label>
+    <label class="vlsm-field vlsm-cidr-field">
+      <span>Prefisso CIDR: <strong data-el="cidr-lbl">/26</strong></span>
+      <input type="range" min="24" max="30" step="1" value="26" data-el="cidr" />
+    </label>
+    <div class="vlsm-presets">
+      <button type="button" class="widget-btn" data-preset="192.168.10.45/26">LAN Reparto (/26)</button>
+      <button type="button" class="widget-btn" data-preset="10.20.0.130/25">Uffici (/25)</button>
+      <button type="button" class="widget-btn" data-preset="172.16.5.9/30">Link P2P (/30)</button>
+    </div>
+  </div>
+
+  <div class="vlsm-bin-row">
+    <div class="vlsm-bin-label">Ultimo ottetto (bit di <span class="vlsm-net-tag">Rete</span> vs <span class="vlsm-host-tag">Host</span>):</div>
+    <div class="vlsm-bits" data-el="bits"></div>
+  </div>
+
+  <div class="vlsm-grid">
+    <div class="vlsm-stat"><span>Subnet Mask</span><strong data-el="mask">255.255.255.192</strong></div>
+    <div class="vlsm-stat"><span>Network ID</span><strong data-el="net">192.168.10.0</strong></div>
+    <div class="vlsm-stat"><span>Broadcast</span><strong data-el="bcast">192.168.10.63</strong></div>
+    <div class="vlsm-stat"><span>Range Host Utili</span><strong data-el="range">192.168.10.1 – .62</strong></div>
+    <div class="vlsm-stat accent"><span>Host Utilizzabili (2ⁿ − 2)</span><strong data-el="hosts">62 host</strong></div>
+    <div class="vlsm-stat"><span>Sottoreti in /24</span><strong data-el="subs">4 sottoreti</strong></div>
+  </div>
+
+  <div class="vlsm-plan">
+    <div class="vlsm-plan-head">
+      <span>Allocazione VLSM rapida su rete <code>192.168.10.0/24</code> (dal reparto più grande al più piccolo):</span>
+      <button type="button" class="widget-btn primary" data-el="calc-vlsm">Calcola piano VLSM</button>
+    </div>
+    <div class="vlsm-depts">
+      <label><span>Lab A (host)</span><input type="number" min="1" max="126" value="50" class="widget-input" data-dept="Lab A" /></label>
+      <label><span>Uffici (host)</span><input type="number" min="1" max="126" value="25" class="widget-input" data-dept="Uffici" /></label>
+      <label><span>Server (host)</span><input type="number" min="1" max="126" value="10" class="widget-input" data-dept="Server" /></label>
+      <label><span>Link WAN (host)</span><input type="number" min="1" max="126" value="2" class="widget-input" data-dept="Link WAN" /></label>
+    </div>
+    <div class="vlsm-out" data-el="vlsm-out"></div>
+  </div>
+</div>
+
+<style>
+  .vlsm-controls { display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: flex-end; margin-bottom: 1rem; }
+  .vlsm-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.86rem; color: var(--diag-muted); }
+  .vlsm-field strong { color: var(--diag-accent); font-family: var(--sl-font-mono); }
+  .vlsm-cidr-field { min-width: 170px; flex: 1 1 170px; }
+  .vlsm-cidr-field input[type='range'] { width: 100%; accent-color: var(--diag-accent); min-height: 36px; }
+  .vlsm-presets { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .vlsm-bin-row { padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); margin-bottom: 0.9rem; }
+  .vlsm-bin-label { font-size: 0.84rem; color: var(--diag-muted); margin-bottom: 0.5rem; }
+  .vlsm-net-tag { color: var(--diag-accent); font-weight: 700; }
+  .vlsm-host-tag { color: var(--diag-amber); font-weight: 700; }
+  .vlsm-bits { display: flex; flex-wrap: wrap; gap: 0.35rem; font-family: var(--sl-font-mono); }
+  .vlsm-bits :global(.bit-cell) {
+    min-width: 34px; padding: 0.35rem 0.25rem; border-radius: 6px; text-align: center;
+    font-weight: 700; font-size: 0.9rem; border: 1px solid var(--diag-border);
+  }
+  .vlsm-bits :global(.bit-net) { background: var(--diag-accent-soft); color: var(--diag-accent); border-color: var(--diag-accent); }
+  .vlsm-bits :global(.bit-host) { background: var(--diag-amber-soft); color: var(--diag-amber); border-color: var(--diag-amber); }
+  .vlsm-bits :global(.bit-w) { display: block; font-size: 0.68rem; opacity: 0.78; font-weight: 500; }
+  .vlsm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.65rem; margin-bottom: 1rem; }
+  .vlsm-stat { padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--diag-surface); border: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.2rem; }
+  .vlsm-stat span { font-size: 0.78rem; color: var(--diag-muted); }
+  .vlsm-stat strong { font-family: var(--sl-font-mono); font-size: 0.95rem; color: var(--diag-text); }
+  .vlsm-stat.accent { border-color: var(--diag-accent); background: var(--diag-accent-soft); }
+  .vlsm-stat.accent strong { color: var(--diag-accent); }
+  .vlsm-plan { padding-top: 0.9rem; border-top: 1px solid var(--diag-border); display: flex; flex-direction: column; gap: 0.75rem; }
+  .vlsm-plan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; font-size: 0.88rem; }
+  .vlsm-depts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
+  .vlsm-depts label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: var(--diag-muted); }
+  .vlsm-depts input { width: 100%; }
+  .vlsm-out { overflow-x: auto; font-size: 0.86rem; }
+  .vlsm-out :global(table) { width: 100%; border-collapse: collapse; margin: 0; }
+  .vlsm-out :global(th), .vlsm-out :global(td) { padding: 0.45rem 0.65rem; border: 1px solid var(--diag-border); text-align: left; font-family: var(--sl-font-mono); font-size: 0.82rem; }
+  .vlsm-out :global(th) { background: var(--diag-surface-2); color: var(--diag-accent); }
+  .vlsm-out :global(.vlsm-err) { padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--diag-rose-soft); color: var(--diag-rose); font-weight: 700; }
+</style>
+
+<script is:inline define:vars={{ id }}>
+(() => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const ipIn = root.querySelector('[data-el="ip"]');
+  const cidrIn = root.querySelector('[data-el="cidr"]');
+  const cidrLbl = root.querySelector('[data-el="cidr-lbl"]');
+  const bitsEl = root.querySelector('[data-el="bits"]');
+  const maskEl = root.querySelector('[data-el="mask"]');
+  const netEl = root.querySelector('[data-el="net"]');
+  const bcastEl = root.querySelector('[data-el="bcast"]');
+  const rangeEl = root.querySelector('[data-el="range"]');
+  const hostsEl = root.querySelector('[data-el="hosts"]');
+  const subsEl = root.querySelector('[data-el="subs"]');
+  const vlsmOut = root.querySelector('[data-el="vlsm-out"]');
+
+  function parseIp(str) {
+    const parts = str.trim().split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return [192, 168, 10, 45];
+    return parts;
+  }
+
+  function updateCidr() {
+    const oct = parseIp(ipIn.value);
+    const cidr = Number(cidrIn.value);
+    cidrLbl.textContent = '/' + cidr;
+    const netBitsLast = cidr - 24;
+    const hostBits = 32 - cidr;
+    const blockSize = 1 << hostBits;
+    const lastMask = (256 - blockSize) & 255;
+    const netLast = Math.floor(oct[3] / blockSize) * blockSize;
+    const bcastLast = netLast + blockSize - 1;
+    const prefix = `${oct[0]}.${oct[1]}.${oct[2]}`;
+
+    maskEl.textContent = `255.255.255.${lastMask}`;
+    netEl.textContent = `${prefix}.${netLast}`;
+    bcastEl.textContent = `${prefix}.${bcastLast}`;
+    rangeEl.textContent = `${prefix}.${netLast + 1} – .${bcastLast - 1}`;
+    hostsEl.textContent = `${blockSize - 2} host`;
+    subsEl.textContent = `${1 << netBitsLast} sottoreti`;
+
+    const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+    const bin = oct[3].toString(2).padStart(8, '0');
+    bitsEl.innerHTML = bin.split('').map((b, i) => {
+      const cls = i < netBitsLast ? 'bit-cell bit-net' : 'bit-cell bit-host';
+      return `<div class="${cls}">${b}<span class="bit-w">${weights[i]}</span></div>`;
+    }).join('');
+  }
+
+  function calcVlsm() {
+    const reqs = Array.from(root.querySelectorAll('[data-dept]')).map((inp) => ({
+      name: inp.getAttribute('data-dept'),
+      need: Math.max(1, parseInt(inp.value || '1', 10)),
+    })).sort((a, b) => b.need - a.need);
+
+    let cursor = 0;
+    const rows = [];
+    for (const r of reqs) {
+      let hBits = 2;
+      while ((1 << hBits) - 2 < r.need) hBits++;
+      const size = 1 << hBits;
+      const cidr = 32 - hBits;
+      if (cursor + size > 256) {
+        vlsmOut.innerHTML = `<div class="vlsm-err">Spazio esaurito in 192.168.10.0/24! Servono più di 256 indirizzi totali.</div>`;
+        return;
+      }
+      const start = cursor;
+      const end = cursor + size - 1;
+      rows.push(`<tr><td>${r.name} (${r.need})</td><td>192.168.10.${start}/${cidr}</td><td>.${start + 1} – .${end - 1}</td><td>.${end}</td><td>${size - 2}</td></tr>`);
+      cursor += size;
+    }
+    vlsmOut.innerHTML = `<table><thead><tr><th>Reparto (richiesti)</th><th>Sottorete</th><th>Range Host</th><th>Broadcast</th><th>Capacità</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  ipIn.addEventListener('input', updateCidr);
+  cidrIn.addEventListener('input', updateCidr);
+  root.querySelectorAll('[data-preset]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const [ip, c] = b.getAttribute('data-preset').split('/');
+      ipIn.value = ip;
+      cidrIn.value = c;
+      updateCidr();
+    });
+  });
+  root.querySelector('[data-el="calc-vlsm"]').addEventListener('click', calcVlsm);
+  updateCidr();
+  calcVlsm();
+})();
+</script>
