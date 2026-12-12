@@ -4,22 +4,115 @@ tableOfContents: false
 ---
 import logoGreppi from '../../assets/greppi_net.png';
 
-{/*import { Card, CardGrid } from '@astrojs/starlight/components';*/}
+export const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
 
-<div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '2rem' }}>
-  {/* 1. L'IMMAGINE IN ALTO */}
-  <img src={logoGreppi.src} alt="Logo Villa Greppi" style={{ maxWidth: '200px', borderRadius: '20px' }} />
+export const moduli = [
+  {
+    badge: 'Modulo 1',
+    count: '1.1 – 1.3',
+    title: '🌐 Infrastrutture di Rete',
+    desc: 'Subnetting, VLSM, segmentazione con VLAN, tagging 802.1Q e principi di routing.',
+    href: `${base}/subnetting-vlsm/`,
+  },
+  {
+    badge: 'Modulo 2',
+    count: '2.1 – 2.7',
+    title: '🛡️ Sicurezza e Protezione',
+    desc: 'VPN, Zero Trust, MFA, IDS/IPS/DPI, attacchi e difese, Firewall/ACL, AAA/RADIUS e Wi-Fi.',
+    href: `${base}/vpn/`,
+  },
+  {
+    badge: 'Modulo 3',
+    count: '3.1 – 3.4',
+    title: '📡 Tecnologie Avanzate',
+    desc: 'Architetture WAN con MPLS e SD-WAN, ecosistemi IoT/MQTT, connettività 5G e satellitare LEO.',
+    href: `${base}/mpls/`,
+  },
+  {
+    badge: 'Modulo 4',
+    count: '4.1 – 4.4',
+    title: '🧩 Servizi di Rete e Livello Applicativo',
+    desc: 'Configurazione dinamica DHCP, gerarchia DNS, protocolli Web HTTP/HTTPS e Active Directory/LDAP.',
+    href: `${base}/dhcp/`,
+  },
+  {
+    badge: 'Modulo 5',
+    count: '5.1 – 5.4',
+    title: '☁️ Cloud Computing e Virtualizzazione',
+    desc: 'Hypervisor, containerizzazione con Docker, modelli IaaS/PaaS/SaaS ed Edge vs Cloud.',
+    href: `${base}/virtualizzazione-hypervisor/`,
+  },
+  {
+    badge: 'Modulo 6',
+    count: '6.1',
+    title: '🔁 Alta Affidabilità e Resilienza',
+    desc: 'Continuità operativa, Business Continuity, Disaster Recovery, RTO e RPO.',
+    href: `${base}/business-disaster/`,
+  },
+  {
+    badge: 'Modulo 7',
+    count: '7.1',
+    title: '🗄️ Sviluppo Dati e Applicazioni',
+    desc: 'Progettazione database (modello E-R) e sviluppo di servizi web con API REST.',
+    href: `${base}/info/`,
+  },
+  {
+    badge: 'Modulo 8',
+    count: '8.1',
+    title: '🔌 Cablaggio Strutturato',
+    desc: 'Livello fisico, standard di cablaggio strutturato, topologie e infrastrutture di edificio.',
+    href: `${base}/cab-strutt/`,
+  },
+  {
+    badge: 'Esame di Stato',
+    count: '9.1 – 9.5',
+    title: '📝 Seconda Prova',
+    desc: 'Metodo di svolgimento, tracce d’esame, simulazioni e soluzioni guidate.',
+    href: `${base}/sviluppo-traccia/`,
+    highlight: true,
+  },
+  {
+    badge: 'Trasversale',
+    count: 'Ed. Civica',
+    title: '🤖 Educazione Civica',
+    desc: 'Confini reali e confini virtuali: sovranità digitale, diritti e cittadinanza in rete.',
+    href: `${base}/civica/`,
+  },
+];
 
-  {/* 2. IL TESTO IN MEZZO */}
-  <div style={{ fontSize: '1.2rem', textAlign: 'left', lineHeight: '1.8', maxWidth: '800px' }}>
-    Il presente materiale non rappresenta l'unica risorsa dalla quale studiare, si ribadisce:<br />
-    • l'importanza di prendere appunti a lezione<br />
-    • studiare dal libro di testo<br />
-    • consultare il materiale presente su Teams
-  </div>
-  <div style={{ fontSize: '1rem', textAlign: 'right', lineHeight: '2', maxWidth: '800px', width: '100%' }}>
-    Dispensa a cura del Prof. Privitera
-  </div>
+<div class="home-dashboard not-content">
+  <section class="home-hero-card">
+    <img src={logoGreppi.src} alt="Logo Istituto Greppi" class="home-hero-logo" />
+    <div class="home-hero-body">
+      <span class="home-hero-kicker">Classe Quinta · Sistemi e Reti</span>
+      <p class="home-hero-lead">
+        Il presente materiale non rappresenta l'unica risorsa dalla quale studiare; si ribadisce l'importanza di:
+      </p>
+      <ul class="home-hero-list">
+        <li>prendere appunti durante le lezioni in aula</li>
+        <li>studiare regolarmente dal libro di testo</li>
+        <li>consultare il materiale condiviso su Teams</li>
+      </ul>
+      <p class="home-hero-author">Dispensa a cura del Prof. Privitera</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="home-section-title">Percorso del Corso</h2>
+    <div class="module-grid">
+      {moduli.map((m) => (
+        <a
+          href={m.href}
+          class={m.highlight ? 'module-card module-card--highlight' : 'module-card'}
+        >
+          <div class="module-card-top">
+            <span class="module-badge">{m.badge}</span>
+            <span class="module-count">{m.count}</span>
+          </div>
+          <h3 class="module-title">{m.title}</h3>
+          <p class="module-desc">{m.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
 </div>
-
-{/* Qui sotto puoi rimettere le tue CardGrid se le vuoi, o lasciarle commentate */}

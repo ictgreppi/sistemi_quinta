@@ -1,0 +1,55 @@
+---
+import Default from '@astrojs/starlight/components/Header.astro';
+import type { Props } from '@astrojs/starlight/props';
+---
+<Default {...Astro.props} />
+<div id="packet-progress" class="led-progress no-print" aria-hidden="true">
+  <div id="packet-bar" class="led-bar"></div>
+</div>
+
+<style>
+  /* Barra a "Tacche LED" incollata al bordo inferiore dentro <header> (fuori da <main>) */
+  .led-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(0, 230, 118, 0.11) 0px,
+      rgba(0, 230, 118, 0.11) 10px,
+      transparent 10px,
+      transparent 14px
+    );
+  }
+
+  .led-bar {
+    width: 0%;
+    height: 100%;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--sl-color-accent) 0px,
+      var(--sl-color-accent) 10px,
+      transparent 10px,
+      transparent 14px
+    );
+    filter: drop-shadow(0 0 3px var(--sl-color-accent));
+    transition: width 0.08s linear;
+  }
+
+  :global(:root[data-theme='light']) .led-progress {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(10, 108, 60, 0.12) 0px,
+      rgba(10, 108, 60, 0.12) 10px,
+      transparent 10px,
+      transparent 14px
+    );
+  }
+
+  :global(:root[data-theme='light']) .led-bar {
+    filter: none;
+  }
+</style>
