@@ -1,5 +1,5 @@
 ---
-title: "Protocolli Applicativi: Web (HTTP/HTTPS) e Mail (SMTP, IMAP, POP3)"
+title: "4.3 Protocolli Applicativi: Web (HTTP/HTTPS) e Mail (SMTP, IMAP, POP3)"
 description: "Analisi dettagliata dei protocolli fondamentali per la navigazione web sicura (certificati TLS/SSL) e per la gestione della posta elettronica aziendale."
 ---
 

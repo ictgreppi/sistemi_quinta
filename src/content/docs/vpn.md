@@ -1,5 +1,5 @@
 ---
-title: VPN (Virtual Private Network)
+title: "2.1 VPN (Virtual Private Network)"
 ---
 
 ## 1. Che cos’è una VPN e perché si usa

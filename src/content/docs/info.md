@@ -1,5 +1,5 @@
 ---
-title: "Sviluppo Backend: Database (E-R) e API REST"
+title: "7.1 Sviluppo Backend: Database (E-R) e API REST"
 description: "Guida completa alla progettazione di basi di dati (dal modello concettuale al logico) e all'esposizione dei dati tramite architetture web e API RESTful."
 ---
 

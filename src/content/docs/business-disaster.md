@@ -1,5 +1,5 @@
 ---
-title: "Business Continuity e Disaster Recovery"
+title: "6.1 Business Continuity e Disaster Recovery"
 description: "Strategie fondamentali per garantire che un'azienda continui a operare in caso di guasti hardware, attacchi informatici o disastri naturali."
 ---
 

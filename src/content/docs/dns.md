@@ -1,5 +1,5 @@
 ---
-title: "Il Sistema DNS: Gerarchia, Risoluzione e Record"
+title: "4.2 Il Sistema DNS: Gerarchia, Risoluzione e Record"
 description: "Guida completa al Domain Name System: come funziona la rubrica di Internet, la gerarchia dei server e le principali tipologie di record (A, CNAME, MX, PTR)."
 ---
 

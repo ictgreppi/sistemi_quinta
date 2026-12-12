@@ -1,5 +1,5 @@
 ---
-title: Dispensa - Virtualizzazione e Hypervisor
+title: "5.1 Virtualizzazione e Hypervisor"
 description: Virtualizzazione, differenze tra Hypervisor di Tipo 1 (Bare-Metal) e Tipo 2 (Hosted)..
 ---
 

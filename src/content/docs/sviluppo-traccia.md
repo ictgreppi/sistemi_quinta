@@ -1,5 +1,5 @@
 ---
-title: "Struttura per lo Svolgimento della Seconda Prova"
+title: "9.1 Struttura per lo Svolgimento della Seconda Prova"
 description: "Guida passo-passo e struttura consigliata (Rev. 2026) per affrontare e risolvere la traccia ministeriale della Seconda Prova di Sistemi e Reti."
 ---
 

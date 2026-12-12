@@ -1,5 +1,5 @@
 ---
-title: "Elaborazione Dati: Edge Computing vs Cloud Computing"
+title: "5.4 Elaborazione Dati: Edge Computing vs Cloud Computing"
 description: "Quando e perché elaborare i dati localmente. L'importanza dell'Edge Computing per ridurre la latenza, risparmiare banda e garantire la sicurezza in ambito IoT."
 ---
 

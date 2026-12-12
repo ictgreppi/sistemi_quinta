@@ -1,5 +1,5 @@
 ---
-title: "Servizi di Directory: Active Directory e LDAP"
+title: "4.4 Servizi di Directory: Active Directory e LDAP"
 description: "Gestione centralizzata degli utenti e delle risorse aziendali: il protocollo LDAP, l'ecosistema Active Directory, i Domain Controller e le Group Policy."
 ---
 

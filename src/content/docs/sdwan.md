@@ -1,5 +1,5 @@
 ---
-title: "L'Evoluzione delle WAN: Da MPLS a SD-WAN"
+title: "3.2 L'Evoluzione delle WAN: Da MPLS a SD-WAN"
 description: "Dispensa avanzata sulle architetture SD-WAN come alternativa moderna, economica e cloud-ready alle tradizionali reti MPLS."
 ---
 

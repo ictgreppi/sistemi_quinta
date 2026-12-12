@@ -1,5 +1,5 @@
 ---
-title: "Reti Wi-Fi: Sicurezza, Crittografia e 802.1X"
+title: "2.7 Reti Wi-Fi: Sicurezza, Crittografia e 802.1X"
 description: "Analisi approfondita delle vulnerabilità wireless, evoluzione degli standard crittografici (WEP, WPA2, WPA3), infrastrutture centralizzate (WLC) e autenticazione IEEE 802.1X."
 ---
 

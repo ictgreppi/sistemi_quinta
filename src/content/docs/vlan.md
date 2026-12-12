@@ -1,5 +1,5 @@
 ---
-title: VLAN (Virtual LAN)
+title: "1.2 VLAN (Virtual LAN)"
 ---
 
 ## 1. VLAN: contesto

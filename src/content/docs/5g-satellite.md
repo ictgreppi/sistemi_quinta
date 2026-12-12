@@ -1,5 +1,5 @@
 ---
-title: "Connettività Globale: 5G e Reti Satellitari LEO"
+title: "3.4 Connettività Globale: 5G e Reti Satellitari LEO"
 description: "Approfondimento sulle tecnologie wireless di nuova generazione: architettura 5G, Network Slicing, costellazioni satellitari LEO e scenari per l'Esame di Stato."
 ---
 

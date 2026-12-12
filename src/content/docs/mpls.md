@@ -1,5 +1,5 @@
 ---
-title: MPLS (Multiprotocol Label Switching)
+title: "3.1 MPLS (Multiprotocol Label Switching)"
 ---
 
 ## 1. MPLS: contesto

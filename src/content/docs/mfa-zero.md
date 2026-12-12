@@ -1,5 +1,5 @@
 ---
-title: "Sicurezza Moderna: Zero Trust (ZTNA) e MFA"
+title: "2.2 Sicurezza Moderna: Zero Trust (ZTNA) e MFA"
 description: "Il cambio di paradigma nella sicurezza di rete: dal modello perimetrale all'approccio Zero Trust, con integrazione della Multi-Factor Authentication."
 ---
 

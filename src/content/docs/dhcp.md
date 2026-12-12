@@ -1,5 +1,5 @@
 ---
-title: "Il Protocollo DHCP: Gestione Dinamica degli Indirizzi"
+title: "4.1 Il Protocollo DHCP: Gestione Dinamica degli Indirizzi"
 description: "Analisi approfondita del protocollo DHCP: il processo DORA, i DHCP Relay Agent per le VLAN e le difese di sicurezza (DHCP Snooping)."
 ---
 

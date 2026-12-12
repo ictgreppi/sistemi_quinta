@@ -1,5 +1,5 @@
 ---
-title: "Livello Fisico: Cablaggio Strutturato e Topologia"
+title: "8.1 Livello Fisico: Cablaggio Strutturato e Topologia"
 description: "Guida alla progettazione fisica della rete: standard EIA/TIA 568, gerarchia dei centri stella, differenze tra rame e fibra, e tecnologia Power over Ethernet (PoE)."
 ---
 

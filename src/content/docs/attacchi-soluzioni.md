@@ -1,5 +1,5 @@
 ---
-title: Attacchi Informatici e Difese
+title: "2.4 Attacchi Informatici e Difese"
 description: Analisi delle principali minacce informatiche (MITM, DDoS, Spoofing, Phishing, Ransomware, SQLi) e relative soluzioni progettuali.
 ---
 

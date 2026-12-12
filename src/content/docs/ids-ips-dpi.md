@@ -1,5 +1,5 @@
 ---
-title: Dispensa - IDS, IPS e DPI
+title: "2.3 IDS, IPS e DPI"
 description: Sistemi avanzati di sicurezza di rete (Intrusion Detection, Intrusion Prevention e Deep Packet Inspection).
 ---
 
