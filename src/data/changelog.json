@@ -1,0 +1,27 @@
+[
+  {
+    "date": "2026-12-17",
+    "version": "2.2",
+    "changes": [
+      "Aggiunto in home page il badge di ultima revisione con lo storico cliccabile delle novità del corso",
+      "Migliorata la leggibilità a tutta larghezza e verificata la corretta visualizzazione di tutte le tabelle"
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "version": "2.1",
+    "changes": [
+      "Inseriti 27 laboratori interattivi LIM (uno per ogni lezione dei Moduli 1–8, Seconda Prova ed Educazione Civica)",
+      "Introdotta la numerazione progressiva delle lezioni (1.1 – 9.5) e la nuova dashboard iniziale per accedere subito ai moduli",
+      "Nuova interfaccia ad alta leggibilità con tema scuro/chiaro, barra LIM (zoom, schermo intero, indice a scomparsa) e stampa PDF"
+    ]
+  },
+  {
+    "date": "2026-05-19",
+    "version": "2.0",
+    "changes": [
+      "Aggiunta la simulazione completa della Seconda Prova con traccia e svolgimento guidato (lezioni 9.4 e 9.5)",
+      "Aggiunto l'approfondimento su sicurezza Wi-Fi, BYOD e 802.1X (lezione 2.7) e aggiornata la guida allo svolgimento della traccia"
+    ]
+  }
+]

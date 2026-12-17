@@ -6,6 +6,9 @@ import starlight from '@astrojs/starlight';
 export default defineConfig({
 	site: 'https://ictgreppi.github.io',
 	base: '/sistemi_quinta',
+	markdown: {
+		gfm: true,
+	},
 	integrations: [
 		starlight({
 			title: 'Appunti di Sistemi e Reti',
